@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 21 168 168" width="168" height="168" fill-rule="evenodd" stroke-linejoin="round" stroke-linecap="round">
+  <title>Pipiro!</title>
+  <defs>
+    <g id="candy-roll" fill="#fff8ed">
+      <g transform="translate(25 39) rotate(-10 56 62) scale(1.3)">
+        <path d="M0 22L43 0L86 22V71L43 95L0 71Z" fill="#c2a2ff"/>
+        <path d="M0 22L43 45V95L0 71Z" fill="#6fe9dc"/>
+        <path d="M43 45L86 22V71L43 95Z" fill="#ff887e"/>
+        <path d="M0 22L43 45L86 22M43 45V95" fill="none" stroke="#241634" stroke-width="5"/>
+        <path d="M24 22L43 12L62 22L43 32Z" fill="#241634"/>
+        <g transform="matrix(1 -.52 0 1 65 58)">
+          <circle cx="0" cy="0" r="11" fill="#241634"/>
+        </g>
+        <g transform="matrix(1 .52 0 1 10 44)">
+          <path d="M0 0q5 -5 11 0t11 0" fill="none" stroke="#241634" stroke-width="4"/>
+          <path d="M0 8q5 -5 11 0t11 0" fill="none" stroke="#241634" stroke-width="4"/>
+          <path d="M0 16q5 -5 11 0t11 0" fill="none" stroke="#241634" stroke-width="4"/>
+        </g>
+      </g>
+    </g>
+  </defs>
+  <use href="#candy-roll" stroke="#c2a2ff" stroke-width="24" y="8"/>
+  <use href="#candy-roll" stroke="#241634" stroke-width="17"/>
+  <use href="#candy-roll" stroke="#241634" stroke-width="5"/>
+</svg>
