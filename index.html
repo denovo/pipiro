@@ -6,18 +6,17 @@
     <meta name="theme-color" content="#151123">
     <meta name="description" content="Play Pipiro, a colour cube puzzle. Match tiles and discover new blends in Zen, Rush and Puzzle.">
     <meta name="application-name" content="Pipiro">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/cube.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
     <title>Pipiro — The colour cube arcade</title>
   </head>
   <body>
     <header class="masthead shell">
       <div class="brand">
-        <svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true">
-          <path fill="#d0bbff" d="M16 1.5 30.5 9.5 16 18 1.5 9.5Z"/>
-          <path fill="#76dfe8" d="M1.5 9.5 16 18v14.5l-14.5-8Z"/>
-          <path fill="#a8eb91" d="m16 18 14.5-8.5v15L16 32.5Z"/>
-          <path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M16 1.5 30.5 9.5v15L16 32.5l-14.5-8v-15L16 1.5ZM1.5 9.5 16 18l14.5-8.5M16 18v14.5"/>
-        </svg>
-        <span>pipi<span class="brand-accent">ro!</span><small> ARCADE</small></span>
+        <img class="brand-cube" src="/cube.svg" width="44" height="44" alt="Pipiro!">
+        <img class="brand-logo" src="/pipiro.svg" width="665" height="212" alt="Pipiro!">
       </div>
       <div class="masthead-actions">
         <button type="button" class="text-button" id="view-toggle" aria-label="Exit fullscreen" title="Exit fullscreen (Esc)">
@@ -42,7 +41,7 @@
     <main class="shell">
       <div class="intro">
         <p class="eyebrow"><span class="signal"></span> THE COLOUR CUBE ARCADE</p>
-        <h1>Pipiro<span>!</span></h1>
+        <h1><img src="/pipiro.svg" width="665" height="212" alt="Pipiro!"></h1>
         <p class="tagline">Match colours up top. Make something new underneath.</p>
       </div>
 

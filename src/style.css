@@ -9,7 +9,6 @@
   --line: #5a496e;
   --paper: #221a36;
   --violet: #d8bcff;
-  --chrome: linear-gradient(112deg, #f9efff 6%, #d5b8ff 21%, #f5c9ef 34%, #fffaff 44%, #a1efe6 55%, #abbfff 66%, #edb6fa 80%, #ffe2af 91%, #faf4ff 100%);
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 
@@ -44,10 +43,12 @@ p, h1, h2 { margin: 0; }
   border-bottom: 1px solid #5a496e85;
 }
 
-.brand { display: flex; align-items: center; gap: 9px; font-size: 27px; font-weight: 850; letter-spacing: -.075em; line-height: 1; }
-.brand svg { flex: none; color: #231631; filter: drop-shadow(0 0 9px #b99aff48); }
-.brand-accent { color: var(--violet); }
-.brand small { margin-left: 6px; font: 700 10px var(--mono); letter-spacing: .13em; color: var(--muted); }
+.brand { display: flex; min-width: 0; }
+.brand-logo { display: none; width: 156px; max-width: 100%; height: auto; }
+@media (min-width: 601px) {
+  .play-view .brand-cube { display: none; }
+  .play-view .brand-logo { display: block; }
+}
 .masthead-actions, .dialog-actions { display: flex; align-items: center; gap: 12px; }
 
 .primary-button, .secondary-button, .text-button, .icon-button {
@@ -90,26 +91,7 @@ p, h1, h2 { margin: 0; }
 }
 
 .signal { width: 10px; height: 10px; background: #b2efd9; box-shadow: 0 0 11px #b2efd96b; transform: rotate(45deg); border-radius: 2px; }
-h1 {
-  width: fit-content;
-  padding: 0 .08em .07em 0;
-  margin: 7px 0 2px;
-  font-size: clamp(3.2rem, 8vw, 5.5rem);
-  line-height: 1;
-  font-weight: 820;
-  letter-spacing: -.056em;
-}
-h1 span { color: #a1efe6; }
-@supports (background-clip: text) {
-  h1 {
-    color: transparent;
-    background: var(--chrome) 16% 50% / 190% 150%;
-    background-clip: text;
-  }
-}
-@media (forced-colors: active) {
-  h1, h1 span { color: CanvasText; background: none; }
-}
+h1 img { display: block; width: min(100%, 320px); height: auto; margin: 9px 0; }
 .tagline { color: var(--muted); font-size: clamp(.96rem, 2vw, 1.125rem); }
 
 .game-layout { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(275px, 1fr); gap: 20px; align-items: start; }
@@ -163,14 +145,8 @@ h1 span { color: #a1efe6; }
   background: radial-gradient(ellipse at center, transparent 41%, #10092663 85%, #0d071ea8);
 }
 
-html[data-ambient-motion="on"] h1 { animation: chrome-shift 18s steps(180) infinite alternate; }
 html[data-ambient-motion="on"] .board-cell[data-reward] { animation: tile-breathe 5.4s steps(24) infinite; }
-html[data-ambient-motion="on"]:not(.ambient-running) :is(h1, .board-cell[data-reward]) { animation-play-state: paused; }
-
-@keyframes chrome-shift {
-  from { background-position: 8% 50%; }
-  to { background-position: 92% 50%; }
-}
+html[data-ambient-motion="on"]:not(.ambient-running) .board-cell[data-reward] { animation-play-state: paused; }
 
 @keyframes tile-breathe {
   0%, 100% { stroke-opacity: .76; }
@@ -455,9 +431,6 @@ dialog input { min-width: 0; flex: 1; min-height: 44px; border: 1px solid #8c75a
 }
 
 @media (max-width: 520px) {
-  .brand { font-size: 23px; gap: 5px; }
-  .brand svg { width: 23px; height: 25px; }
-  .brand small { display: none; }
   .masthead-actions { gap: 5px; }
   .masthead-actions .primary-button, .masthead-actions .text-button { padding-inline: 8px; font-size: .79rem; }
   .masthead-actions svg { width: 15px; }
@@ -523,7 +496,7 @@ dialog input { min-width: 0; flex: 1; min-height: 44px; border: 1px solid #8c75a
 }
 
 @media (max-width: 600px) {
-  .brand small, #view-toggle span { display: none; }
+  #view-toggle span { display: none; }
   .play-view #view-toggle span { display: inline; }
   .play-view #view-toggle { padding-inline: 5px; gap: 4px; }
   .masthead { gap: 4px; }
@@ -538,8 +511,7 @@ dialog input { min-width: 0; flex: 1; min-height: 44px; border: 1px solid #8c75a
   .play-view .direction { flex: 1; height: 48px; }
 }
 @media (max-width: 365px) {
-  .brand svg, .play-view .lab-card::before { display: none; }
-  .brand { font-size: 20px; }
+  .play-view .lab-card::before { display: none; }
   #open-lobby svg { display: none; }
   .play-view #recipes { margin-left: 0; }
   .play-view .goal-caption { gap: 4px; }
