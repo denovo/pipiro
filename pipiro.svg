@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 665 212" width="665" height="212" fill-rule="evenodd" stroke-linejoin="round" stroke-linecap="round">
+  <title>Pipiro!</title>
+  <defs>
+    <g id="candy-roll" fill="#fff8ed">
+      <g transform="translate(25 39) rotate(-10 56 62) scale(1.3)">
+        <path d="M0 22L43 0L86 22V71L43 95L0 71Z" fill="#c2a2ff"/>
+        <path d="M0 22L43 45V95L0 71Z" fill="#6fe9dc"/>
+        <path d="M43 45L86 22V71L43 95Z" fill="#ff887e"/>
+        <path d="M0 22L43 45L86 22M43 45V95" fill="none" stroke="#241634" stroke-width="5"/>
+        <path d="M24 22L43 12L62 22L43 32Z" fill="#241634"/>
+        <g transform="matrix(1 -.52 0 1 65 58)">
+          <circle cx="0" cy="0" r="11" fill="#241634"/>
+        </g>
+        <g transform="matrix(1 .52 0 1 10 44)">
+          <path d="M0 0q5 -5 11 0t11 0" fill="none" stroke="#241634" stroke-width="4"/>
+          <path d="M0 8q5 -5 11 0t11 0" fill="none" stroke="#241634" stroke-width="4"/>
+          <path d="M0 16q5 -5 11 0t11 0" fill="none" stroke="#241634" stroke-width="4"/>
+        </g>
+      </g>
+      <g transform="translate(152 8)">
+        <g transform="translate(23 52) rotate(-5 44 40)">
+          <path d="M0 41C0 13 20 0 44 0C69 0 87 17 87 42C87 70 66 86 45 86Q35 86 30 82V101A15 15 0 0 1 0 101ZM30 43A14 15 0 1 0 58 43A14 15 0 1 0 30 43Z"/>
+        </g>
+        <g transform="translate(115 47) rotate(4 15 42)">
+          <path d="M0 18A15 15 0 0 1 30 18V70A15 15 0 0 1 0 70Z"/>
+          <circle cx="15" cy="-18" r="17" fill="#ff887e"/>
+        </g>
+        <g transform="translate(155 48) rotate(-5 44 40)">
+          <path d="M0 41C0 13 20 0 44 0C69 0 87 17 87 42C87 70 66 86 45 86Q35 86 30 82V101A15 15 0 0 1 0 101ZM30 43A14 15 0 1 0 58 43A14 15 0 1 0 30 43Z"/>
+        </g>
+        <g transform="translate(247 42) rotate(5 15 42)">
+          <path d="M0 18A15 15 0 0 1 30 18V70A15 15 0 0 1 0 70Z"/>
+          <circle cx="15" cy="-18" r="17" fill="#6fe9dc"/>
+        </g>
+        <g transform="translate(286 43)">
+          <path d="M0 71V40Q0 0 40 0H47A14 14 0 0 1 47 28Q30 28 30 44V71A15 15 0 0 1 0 71Z"/>
+        </g>
+        <g transform="translate(349 40) rotate(-4 44 43)">
+          <path d="M0 43C0 18 18 0 44 0S88 18 88 43S70 86 44 86S0 68 0 43ZM29 43A15 16 0 1 0 59 43A15 16 0 1 0 29 43Z"/>
+        </g>
+        <g transform="translate(450 26) rotate(10 18 45)">
+          <g fill="#ffd465">
+            <path d="M0 0C-1 -24 38 -24 37 0L33 49C32 66 6 66 5 49Z"/>
+            <circle cx="19" cy="84" r="16" fill="inherit"/>
+          </g>
+        </g>
+      </g>
+    </g>
+  </defs>
+  <use href="#candy-roll" stroke="#c2a2ff" stroke-width="24" y="8"/>
+  <use href="#candy-roll" stroke="#241634" stroke-width="17"/>
+  <use href="#candy-roll" stroke="#241634" stroke-width="5"/>
+  <g transform="translate(145 36) scale(0.9)">
+    <path d="M0 -20 Q3 -3 18 0 Q3 3 0 20 Q-3 3 -18 0 Q-3 -3 0 -20Z" fill="#ffd465"/>
+  </g>
+  <g transform="translate(31 23) scale(0.5)">
+    <path d="M0 -20 Q3 -3 18 0 Q3 3 0 20 Q-3 3 -18 0 Q-3 -3 0 -20Z" fill="#6fe9dc"/>
+  </g>
+  <g transform="translate(636 151) scale(0.65)">
+    <path d="M0 -20 Q3 -3 18 0 Q3 3 0 20 Q-3 3 -18 0 Q-3 -3 0 -20Z" fill="#6fe9dc"/>
+  </g>
+</svg>
