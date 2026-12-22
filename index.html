@@ -13,6 +13,18 @@
     <title>Pipiro — The colour cube arcade</title>
   </head>
   <body>
+    <dialog id="splash" aria-label="Pipiro!" autofocus>
+      <div class="splash-stage" aria-hidden="true">
+        <div class="splash-glow"></div>
+        <img class="splash-cube" src="/cube.svg" alt="" fetchpriority="high">
+        <img class="splash-logo" src="/pipiro.svg" alt="" fetchpriority="high">
+        <div class="splash-stars">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p>Little cube. <span>Big colour.</span></p>
+      </div>
+      <button type="button" aria-label="Skip Pipiro intro">Skip <span aria-hidden="true">›</span></button>
+    </dialog>
     <header class="masthead shell">
       <div class="brand">
         <img class="brand-cube" src="/cube.svg" width="44" height="44" alt="Pipiro!">
@@ -217,7 +229,7 @@
         <p id="race-help"><strong>Race.</strong> You have 75 seconds on identical boards. The icy blue cube follows your friend’s moves. You can share a square and both score on it. High score wins; fewer rolls breaks a tie.</p>
       </div>
       <div class="dialog-actions help-actions">
-        <button type="button" class="secondary-button" id="tour-restart">Replay intro</button>
+        <button type="button" class="secondary-button" id="tour-restart">Replay tutorial</button>
         <button type="button" class="primary-button close-dialog">Back to the board</button>
       </div>
     </dialog>
