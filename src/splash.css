@@ -51,18 +51,18 @@
   background: radial-gradient(ellipse, #c18aff42, transparent 68%);
   animation: splash-bloom 1.45s ease-out both;
 }
-/* Cube viewBox -3 21 168 168 within the 665 x 212 wordmark. */
 .splash-cube {
   position: absolute;
-  left: -.451%;
-  top: 9.906%;
-  width: 25.263%;
-  animation: splash-roll 920ms both;
+  inset: 0;
+  width: 100%;
+  overflow: visible;
+  animation: splash-landing 1120ms linear both;
 }
 .splash-logo {
   display: block;
   width: 100%;
-  animation: splash-reveal 620ms 870ms cubic-bezier(.22,.7,.27,1) both;
+  transform-origin: 12% 50%;
+  animation: splash-reveal 540ms 1080ms cubic-bezier(.22,.7,.27,1) both;
 }
 .splash-stage p {
   position: absolute;
@@ -73,7 +73,7 @@
   font-size: clamp(16px, 3.6vw, 26px);
   font-weight: 750;
   letter-spacing: .025em;
-  animation: splash-caption 460ms 1260ms ease-out both;
+  animation: splash-caption 400ms 1390ms ease-out both;
 }
 .splash-stage p span { color: #83f1de; }
 .splash-stars { position: absolute; inset: 0; }
@@ -94,13 +94,9 @@
 .splash-stars i:nth-child(7) { left: 18%; bottom: -61%; width: 2%; animation-delay: 870ms; }
 .splash-stars i:nth-child(8) { left: 2%; bottom: -26%; background: #6fe9dc; }
 
-@keyframes splash-roll {
-  0% { transform: translate(150%, -65%) rotate(140deg) scale(.3); opacity: 0; }
-  25% { transform: translate(150%, 0) rotate(95deg) scale(1.25,.95); opacity: 1; }
-  52% { transform: translate(77%, -44%) rotate(46deg) scale(1.12); }
-  78% { transform: translate(0, 4%) rotate(-5deg) scale(1.07,.92); }
-  92% { transform: none; opacity: 1; }
-  100% { transform: none; opacity: 0; }
+@keyframes splash-landing {
+  0%, 100% { opacity: 0; }
+  10%, 97% { opacity: 1; }
 }
 @keyframes splash-reveal {
   0% { clip-path: inset(0 76% 0 0); opacity: 0; }
