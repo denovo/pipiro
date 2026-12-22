@@ -1,4 +1,5 @@
 import './style.css';
+import './splash.css';
 import './migrate.js';
 import { select } from 'd3';
 import { blendPaint, createBoard } from './board.js';
@@ -691,4 +692,20 @@ if (invite) {
   };
   if (tour.open) tour.addEventListener('close', showInvite, { once: true });
   else showInvite();
+} else if (!motionPreference.matches && motionChoice !== 'off' && !tour.open) {
+  const splash = byId('splash');
+  const skip = () => splash.close();
+  splash.addEventListener('click', skip);
+  splash.addEventListener('animationend', event => {
+    if (event.target === splash) skip();
+  });
+  motionPreference.addEventListener('change', skip);
+  // Never leave the board blocked if animations are disabled by the browser.
+  const fallback = setTimeout(skip, 3000);
+  splash.addEventListener('close', () => {
+    clearTimeout(fallback);
+    motionPreference.removeEventListener('change', skip);
+    splash.remove();
+  }, { once: true });
+  splash.showModal();
 }
