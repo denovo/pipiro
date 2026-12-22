@@ -1,5 +1,6 @@
 import './style.css';
 import './splash.css';
+import { tumble } from './tumble.js';
 import './migrate.js';
 import { select } from 'd3';
 import { blendPaint, createBoard } from './board.js';
@@ -708,4 +709,5 @@ if (invite) {
     splash.remove();
   }, { once: true });
   splash.showModal();
+  tumble(splash.querySelector('.splash-cube'));
 }
