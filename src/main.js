@@ -30,16 +30,16 @@ const collection = setupCollection(renderGame);
 const motionButton = byId('motion-toggle');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const motionKey = 'pipiro-ambient-motion';
-let motionChoice;
+let motionChoice = 'on';
 try {
-  motionChoice = localStorage.getItem(motionKey);
+  if (localStorage.getItem(motionKey) === 'off') motionChoice = 'off';
 } catch {
-  // Motion still follows the current preference if browser storage is unavailable.
+  // Keep the default when storage is unavailable.
 }
 
 function applyMotion() {
-  const enabled = motionChoice === 'on' || (motionChoice !== 'off' && !motionPreference.matches);
-  document.documentElement.dataset.ambientMotion = enabled ? 'on' : 'off';
+  const enabled = motionChoice === 'on';
+  document.documentElement.dataset.ambientMotion = motionChoice;
   aurora.motion(enabled);
   motionButton.setAttribute('aria-pressed', String(enabled));
   motionButton.title = enabled ? 'Pause background animation' : 'Enable background and roll animations';
@@ -47,7 +47,7 @@ function applyMotion() {
 }
 
 motionButton.addEventListener('click', () => {
-  motionChoice = motionButton.getAttribute('aria-pressed') === 'true' ? 'off' : 'on';
+  motionChoice = motionChoice === 'on' ? 'off' : 'on';
   applyMotion();
   try {
     localStorage.setItem(motionKey, motionChoice);
@@ -55,7 +55,6 @@ motionButton.addEventListener('click', () => {
     // Keep the selection for the current visit.
   }
 });
-motionPreference.addEventListener('change', applyMotion);
 applyMotion();
 
 const lobby = byId('lobby');
