@@ -87,19 +87,10 @@
             </button>
           </div>
           <div class="arena">
-            <button type="button" class="motion-toggle" id="sound-toggle" aria-label="Sound effects" aria-pressed="true" title="Mute sound effects" hidden>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 9h4l5-4v14l-5-4H3Z"/>
-                <path class="sound-on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
-                <path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
-              </svg>
-            </button>
-            <button type="button" class="motion-toggle" id="music-toggle" aria-label="Background music" aria-pressed="true" title="Mute music" hidden>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 17V6l11-3v11M9 10l11-3"/>
-                <ellipse cx="6" cy="18" rx="3" ry="2.5" fill="currentColor"/>
-                <ellipse cx="17" cy="15" rx="3" ry="2.5" fill="currentColor"/>
-                <path class="sound-off" d="M3 3l18 18"/>
+            <button type="button" id="open-settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" title="Settings">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3.2"/>
+                <path d="M10 2h4l.6 2.6 2 .9 2.3-1.4 3 5-2.2 1.6v2.6l2.2 1.6-3 5-2.3-1.4-2 .9L14 22h-4l-.6-2.6-2-.9-2.3 1.4-3-5 2.2-1.6v-2.6L2.1 9.1l3-5 2.3 1.4 2-.9Z"/>
               </svg>
             </button>
             <button type="button" id="flip" class="flip-button">
@@ -108,13 +99,6 @@
                 <rect x="9" y="9" width="6" height="6" rx="1" transform="rotate(35 12 12)"/>
               </svg>
               <span>Flip <span id="flip-count" aria-live="polite">3/3</span></span>
-            </button>
-            <button type="button" class="motion-toggle" id="motion-toggle" aria-label="Ambient motion" aria-pressed="false">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-                <path d="M3 9c3.5 0 3.5-3 7-3s3.5 3 7 3c2 0 3-.8 4-1.6M3 15c3.5 0 3.5-3 7-3s3.5 3 7 3c2 0 3-.8 4-1.6M3 21c3.5 0 3.5-3 7-3s3.5 3 7 3c2 0 3-.8 4-1.6"/>
-              </svg>
-              <span>Motion</span>
             </button>
             <svg id="board" viewBox="0 0 560 442" role="img" aria-labelledby="board-title" aria-describedby="board-state">
               <title id="board-title">Seven by seven colour cube board in perspective</title>
@@ -177,6 +161,16 @@
       </div>
       <footer class="footer"><span>BUILT FOR CURIOUS THUMBS</span><span>Inspired by Endorfun / Cu-On-Pa</span></footer>
     </main>
+
+    <dialog id="settings" aria-labelledby="settings-title">
+      <div class="dialog-heading">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" class="icon-button close-dialog" aria-label="Close settings">×</button>
+      </div>
+      <button type="button" id="sound-toggle" aria-pressed="true" hidden>Sound effects</button>
+      <button type="button" id="music-toggle" aria-pressed="true" hidden>Background music</button>
+      <button type="button" id="motion-toggle" aria-pressed="true">Ambient motion</button>
+    </dialog>
 
     <dialog id="collection" aria-labelledby="collection-title">
       <div class="dialog-heading">
