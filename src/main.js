@@ -16,6 +16,9 @@ import { FLOW_LENGTH, LEVEL_SIZE, MAX_FLIPS, PUZZLES, RECHARGE, RUSH_MS, SPECIAL
 import { setupCollection } from './collection.js';
 import { setupSound } from './sound.js';
 import { setupPairing } from './pairing.js';
+import { setupZen } from './zen/ui.js';
+import { describe, preview } from './zen/hints.js';
+import { setupHold } from './zen/hold.js';
 
 const byId = (id) => document.getElementById(id);
 const sound = setupSound(byId('sound-toggle'), byId('music-toggle'));
@@ -91,6 +94,32 @@ let lastSecond;
 let clockTimer;
 let active = true;
 let reward = null;
+let previewsByDirection = new Map();
+let gesture;
+let priorFaces;
+const zen = setupZen({
+  inZen: () => !room && practice.mode === 'Zen',
+  busy: () => Boolean(landing),
+  load: (state = practice) => resetCube(state.board, state.player),
+  refresh: renderGame, setStatus, ticks, drawing, cancelGesture,
+});
+const hold = setupHold(rollButtons, {
+  enabled: () => zen.canPreview,
+  show(direction) {
+    const move = previewsByDirection.get(direction);
+    if (!zen.canPreview || !move) return false;
+    zen.activity();
+    drawing.placeCube(move.pose);
+    priorFaces = byId('face-status').textContent;
+    byId('face-status').textContent = describe(move, board, zen.teaching);
+    return true;
+  },
+  restore() {
+    drawing.placeCube(player);
+    byId('face-status').textContent = priorFaces;
+    zen.scheduleHint();
+  },
+});
 
 function swatch(paint, mark, label, striped = false) {
   const chip = document.createElement('span');
@@ -130,14 +159,16 @@ function renderGame() {
   const onScreen = landing ?? player;
   const friend = opponent();
   const playable = active && !cleared(player);
-  const previewsByDirection = new Map(rollButtons.map(({ dataset: { direction } }) => [direction, nextRoll(direction)]));
+  const predicting = playable && !landing && !zen.done;
+  previewsByDirection = new Map();
   const rewards = new Map();
-  if (!landing) {
-    for (const next of previewsByDirection.values()) {
-      if (next?.event) rewards.set(next.event.tile, next.event);
-    }
+  for (const { dataset: { direction } } of rollButtons) {
+    const next = predicting || !zen.available() ? nextRoll(direction) : null;
+    const move = preview(board, direction, next);
+    previewsByDirection.set(direction, move);
+    if (predicting && move?.willScore) rewards.set(move.tileId, next.event);
   }
-  drawing.drawTiles(board, onScreen, room?.players.length === 2 ? friend : null, playable, rewards);
+  drawing.drawTiles(board, onScreen, room?.players.length === 2 ? friend : null, playable && !zen.done, rewards);
   const puzzle = !room && practice.mode === 'Puzzle';
   const world = WORLDS[((onScreen.level ?? 1) - 1) % WORLDS.length];
   aurora.theme(room ? 'Aurora' : puzzle ? WORLDS[practice.puzzle] : world, room ? null : collection.accent);
@@ -170,20 +201,22 @@ function renderGame() {
   const surface = tile.kind ? `${colors(tile.color)} ${tile.kind === 'mix' ? 'striped' : 'match'} tile` : 'empty tile';
   byId('board-state').textContent =
     `Row ${onScreen.y + 1}, column ${onScreen.x + 1}, ${surface}. ${colors(top)} is on top; ${colors(bottom)} is underneath.`;
-  renderDirections(playable, previewsByDirection);
+  renderDirections(playable && !zen.done, previewsByDirection);
   const flip = byId('flip');
+  const flipMove = !room && predicting ? preview(board, 'flip', nextRoll('flip')) : null;
   flip.hidden = Boolean(room);
   if (!room) {
-    const preview = playable && !landing ? nextRoll('flip') : null;
     const charges = onScreen.flow ? 'Free' : `${onScreen.flips}/${MAX_FLIPS}`;
-    const label = preview ? `Flip to put ${colors(bottom)} on top${preview.event ? ` for ${preview.event.points} points` : ''}`
-      : !onScreen.flips && !onScreen.flow ? rechargeHint(onScreen) : 'Flip';
-    flip.disabled = !preview;
-    flip.classList.toggle('can-score', Boolean(preview?.event));
+    const label = flipMove ? `Flip to put ${colors(bottom)} on top${flipMove.willScore && !zen.teaching ? ` for ${flipMove.points} points` : ''}`
+      : !onScreen.flips && !onScreen.flow ? zen.teaching ? 'Reset step for more Flips' : rechargeHint(onScreen) : 'Flip';
+    flip.disabled = !flipMove;
+    flip.classList.toggle('can-score', Boolean(flipMove?.willScore));
     flip.title = label;
     flip.setAttribute('aria-label', `${label} · ${charges}`);
     if (byId('flip-count').textContent !== charges) byId('flip-count').textContent = charges;
   }
+  zen.render({ board, player: onScreen, playable,
+    moves: [...previewsByDirection.values()].filter(Boolean), flip: flipMove });
 }
 
 function rechargeHint(state) {
@@ -229,23 +262,15 @@ function renderDirections(playable, previewsByDirection) {
     const direction = button.dataset.direction;
     const next = previewsByDirection.get(direction);
     button.setAttribute('aria-disabled', String(!playable || !next));
-    button.dataset.reward = playable ? (next?.event?.combo ? 'combo' : next?.event?.kind ?? '') : '';
-    const faces = next ? [next.faces.top, next.faces.bottom] : [];
+    button.dataset.reward = playable && next?.willScore ? (next.combo ? 'combo' : next.kind) : '';
+    const faces = next ? [next.top, next.bottom] : [];
     previews.get(button).forEach((chip, index) => {
       const color = COLORS[faces[index]];
       chip.style.backgroundColor = color?.paint ?? '';
       chip.textContent = color?.mark ?? '·';
     });
-    let label = `Roll ${direction}`;
-    if (next) {
-      label += `: ${colors(next.faces.top)} on top, ${colors(next.faces.bottom)} below`;
-      if (next.event) {
-        const type = next.event.kind === 'match' ? 'colour match' : next.event.combo ? 'blend combo' : 'bonus blend';
-        label += next.event.kind === 'spin' ? ', Vortex turns clockwise' : `, ${type} for ${next.event.points} points`;
-      }
-    } else {
-      label += ': edge of the board';
-    }
+    const label = next ? describe(next, zen.available() ? board : null, zen.teaching) :
+      `Roll ${direction}${landing || !playable ? '' : ': edge of the board'}`;
     button.setAttribute('aria-label', label);
     button.title = label;
   }
@@ -292,7 +317,7 @@ function updateClock(force = false) {
       }
     } else if (force) {
       overlay('', '', '');
-      if (!reward) setStatus(rush && !practice.deadline ? 'First move starts 60 seconds'
+      if (!reward && !zen.available()) setStatus(rush && !practice.deadline ? 'First move starts 60 seconds'
         : practice.mode === 'Puzzle' ? `Fewest rolls · Best ${collection.best(practice.puzzle) ?? '—'}` : idleStatus);
     }
     if (active !== wasActive) renderGame();
@@ -344,12 +369,14 @@ function updateClock(force = false) {
 
 function takeTurn(direction) {
   updateClock();
-  if (!active || cleared(player) || document.querySelector('dialog[open]')) return;
+  if (!active || cleared(player) || zen.done || document.querySelector('dialog[open]')) return;
+  cancelGesture();
+  zen.activity();
   const flipping = direction === 'flip';
   if (flipping && (room || landing)) return;
   const next = nextRoll(direction);
-  if (flipping && !next) setStatus(rechargeHint(player));
-  if (!next) return;
+  if (flipping && !next) setStatus(zen.teaching ? 'No Flips left. Reset step to try again.' : rechargeHint(player));
+  if (!next) return zen.scheduleHint();
   enterOnRoll();
   if (landing) {
     queuedDirection = direction;
@@ -361,7 +388,7 @@ function takeTurn(direction) {
     const id = ++moveId;
     pending.push({ id, direction });
     socket.send(JSON.stringify({ type: 'roll', id, direction, round: room.round }));
-  } else {
+  } else if (!zen.teaching) {
     if (practice.mode === 'Rush' && !practice.deadline) {
       practice.deadline = Date.now() + RUSH_MS;
       updateClock();
@@ -377,21 +404,31 @@ function takeTurn(direction) {
     const before = landing;
     landing = null;
     sound.land(before, next);
-    if (next.event?.kind === 'match') aurora.shuffle();
-    if (!room) board = practice.board;
-    if ((next.event || flipping) && document.documentElement.dataset.ambientMotion === 'on') {
+    if (zen.teaching) {
+      const state = zen.landed(next, direction);
+      board = state.board;
+      player = state.player;
+      drawing.placeCube(player);
+    }
+    if (next.event?.kind === 'match' && !zen.teaching) aurora.shuffle();
+    if (!room && !zen.teaching) board = practice.board;
+    if ((next.event || flipping) && document.documentElement.dataset.ambientMotion === 'on' && (!zen.available() || !motionPreference.matches)) {
       const tile = board[next.y * SIZE + next.x];
       drawing.showReward(tile, next.event ?? { color: next.faces.top }, flipping);
     }
-    if (next.event) {
+    if (zen.teaching) {
+      if (zen.done) queuedDirection = null;
+    } else if (next.event) {
       reward = next.event;
-      const name = discovery ? `${discovery} unlocked` : reward.special ? SPECIALS[reward.special].name
+      const name = discovery ? `${discovery} unlocked${zen.available() && reward.combo ? ' · Combo' : ''}` : reward.special ? SPECIALS[reward.special].name
         : reward.kind === 'match' ? `${colors(reward.color)} match` : `${RECIPES[reward.recipe].name} ${reward.combo ? 'combo' : 'blend'}`;
       const earned = reward.kind === 'spin' ? 'Vortex · Turned clockwise' : `${name} · +${reward.points}${next.flips > before.flips ? ' · +1 Flip' : ''}`;
-      setStatus(room && cleared(player) && room.phase === 'racing' ? `${earned} · Board cleared!` : earned);
       const debut = Object.values(SPECIALS).find(s => before.total < s.unlock && next.total >= s.unlock);
-      if (debut) setStatus(`${debut.symbol} ${debut.name} unlocked · See help`);
-    } else if (flipping) setStatus(`Flipped · ${colors(next.faces.top)}`);
+      if (zen.available()) zen.scored(before, next, earned, debut);
+      else if (debut) setStatus(`${debut.symbol} ${debut.name} unlocked · See help`);
+      else setStatus(room && cleared(player) && room.phase === 'racing' ? `${earned} · Board cleared!` : earned);
+    } else if (zen.available()) zen.scored(before, next, null);
+    else if (flipping) setStatus(`Flipped · ${colors(next.faces.top)}`);
     else if (!room && nextRoll('flip')?.event) setStatus('Tap the cube to score!');
     else if (!room && before.event === null) setStatus(idleStatus);
     updateClock(!active || cleared(player));
@@ -412,6 +449,8 @@ function clearRollPresentation() {
 }
 
 function resetCube(nextBoard, nextPlayer) {
+  if (zen.teaching && !zen.available()) zen.exit();
+  zen.reset();
   board = nextBoard;
   player = nextPlayer;
   clearRollPresentation();
@@ -420,6 +459,7 @@ function resetCube(nextBoard, nextPlayer) {
 }
 
 function newPractice(puzzle = practice.puzzle) {
+  zen.exit();
   practice = startSolo(practice.mode, puzzle);
   resetCube(practice.board, practice.player);
 }
@@ -429,19 +469,38 @@ for (const surface of document.querySelectorAll('.arena, .game-controls')) {
   surface.addEventListener('selectstart', event => event.preventDefault());
 }
 
-let gesture;
+function cancelGesture() {
+  gesture = null;
+  hold.cancel();
+}
+window.addEventListener('resize', cancelGesture);
+window.addEventListener('orientationchange', cancelGesture);
+window.addEventListener('blur', cancelGesture);
+function neighbour(tile) {
+  if (!tile) return;
+  const cell = board[Number(tile.dataset.cell)];
+  return Object.keys(DIRECTIONS).find(key =>
+    player.x + DIRECTIONS[key].x === cell.x && player.y + DIRECTIONS[key].y === cell.y);
+}
 svg.addEventListener('pointerdown', (event) => {
   if (!event.isPrimary || event.button !== 0 || !active) return;
   gesture = {
     id: event.pointerId, x: event.clientX, y: event.clientY, tile: event.target.closest('[data-cell]'),
     cube: !room && drawing.hitsCube(event.clientX, event.clientY),
   };
+  zen.activity();
+  if (!gesture.cube && zen.canPreview) hold.begin(neighbour(gesture.tile));
   svg.setPointerCapture(event.pointerId);
 });
 svg.addEventListener('pointermove', (event) => {
   if (gesture?.id !== event.pointerId) return;
   const dx = event.clientX - gesture.x;
   const dy = event.clientY - gesture.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) > 9) {
+    if (hold.held) return cancelGesture();
+    hold.cancel();
+    gesture.tile = gesture.cube = null;
+  }
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 21) return;
   // Start the roll as soon as the swipe is clear, without waiting for finger-up.
   gesture = null;
@@ -450,7 +509,10 @@ svg.addEventListener('pointermove', (event) => {
 svg.addEventListener('pointerup', (event) => {
   if (gesture?.id !== event.pointerId) return;
   const { x, y, tile, cube } = gesture;
-  gesture = null;
+  const held = hold.held;
+  cancelGesture();
+  zen.scheduleHint();
+  if (held) return;
   const dx = event.clientX - x;
   const dy = event.clientY - y;
   const distance = Math.max(Math.abs(dx), Math.abs(dy));
@@ -459,20 +521,27 @@ svg.addEventListener('pointerup', (event) => {
   } else if (cube && distance <= 9) {
     takeTurn('flip');
   } else if (tile && distance <= 9) {
-    const cell = board[Number(tile.dataset.cell)];
-    const direction = Object.keys(DIRECTIONS).find((key) =>
-      player.x + DIRECTIONS[key].x === cell.x && player.y + DIRECTIONS[key].y === cell.y);
+    const direction = neighbour(tile);
     if (direction) takeTurn(direction);
   }
 });
-svg.addEventListener('lostpointercapture', () => { gesture = null; });
+for (const type of ['lostpointercapture', 'pointercancel']) {
+  svg.addEventListener(type, event => {
+    if (gesture?.id === event.pointerId) {
+      cancelGesture();
+      zen.scheduleHint();
+    }
+  });
+}
 
 const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', f: 'flip', F: 'flip' };
+const zenKeys = { w: 'up', a: 'left', s: 'down', d: 'right' };
 document.addEventListener('keydown', (event) => {
-  if (!Object.hasOwn(keys, event.key) || event.target.tagName === 'SELECT' || document.querySelector('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey) return;
-  if (keys[event.key] === 'flip' && (room || event.repeat)) return;
+  const direction = keys[event.key] ?? (zen.available() && zenKeys[event.key.toLowerCase()]);
+  if (!direction || event.target.matches('select, input, textarea') || document.querySelector('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (direction === 'flip' && (room || event.repeat)) return;
   event.preventDefault();
-  takeTurn(keys[event.key]);
+  takeTurn(direction);
 });
 byId('flip').addEventListener('click', () => takeTurn('flip'));
 for (const button of rollButtons) {
@@ -481,6 +550,7 @@ for (const button of rollButtons) {
 byId('new-board').addEventListener('click', () => newPractice());
 byId('retry-puzzle').addEventListener('click', () => newPractice());
 byId('solo-mode').addEventListener('change', ({ target }) => {
+  zen.exit();
   sessions.set(practice.mode, practice);
   practice = sessions.get(target.value) ?? startSolo(target.value);
   resetCube(practice.board, practice.player);
@@ -708,3 +778,4 @@ if (invite) {
   splash.showModal();
   tumble(splash.querySelector('.splash-cube'));
 }
+zen.ready();
