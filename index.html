@@ -31,6 +31,7 @@
         <img class="brand-logo" src="/pipiro.svg" width="665" height="212" alt="Pipiro!">
       </div>
       <div class="masthead-actions">
+        <button id="arena-settings" class="icon-button" type="button" aria-label="Settings" aria-haspopup="dialog" aria-controls="settings" hidden></button>
         <button type="button" class="text-button" id="view-toggle" aria-label="Exit fullscreen" title="Exit fullscreen (Esc)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path class="collapse-view" d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/>
@@ -168,6 +169,31 @@
           </section>
         </aside>
       </div>
+      <section id="shared-arena" tabindex="-1" aria-labelledby="arena-title" hidden>
+        <div class="arena-hud">
+          <div class="arena-score" id="arena-you"></div>
+          <div class="arena-time">
+            <h2 id="arena-title"></h2>
+            <strong id="arena-clock" role="timer"></strong>
+          </div>
+          <div class="arena-score" id="arena-friend"></div>
+          <div id="arena-bar" aria-hidden="true"><i></i><i></i></div>
+        </div>
+        <div id="arena-mode"></div>
+        <div id="arena-controls">
+          <p id="arena-status"></p>
+          <div id="arena-pad" role="group" aria-label="Roll the cube"></div>
+        </div>
+        <div id="arena-result" hidden>
+          <div>
+            <h2 id="arena-outcome" tabindex="-1"></h2>
+            <p id="arena-totals"></p>
+          </div>
+          <div id="arena-rematch"></div>
+          <button type="button" id="arena-back" class="secondary-button">Back to lobby</button>
+        </div>
+        <p class="sr-only" id="arena-live" role="status" aria-atomic="true"></p>
+      </section>
       <footer class="footer"><span>BUILT FOR CURIOUS THUMBS</span><span>Inspired by Endorfun / Cu-On-Pa</span></footer>
     </main>
 
@@ -187,6 +213,7 @@
         </select>
       </label>
       <label id="zen-pad-setting" hidden><input type="checkbox" id="zen-pad"> Show arrow controls</label>
+      <p class="arena-note">Time keeps running.</p>
     </dialog>
 
     <dialog id="collection" aria-labelledby="collection-title">
@@ -232,6 +259,7 @@
           <p>Five guided matches. Your Zen board waits for you. Practice highlights the target even with move hints off.</p>
           <p>Hold a neighbour or arrow to preview, then release to cancel. An underline shows the bottom face. A check means you’ll score.</p>
         </div>
+        <p id="arena-help" class="arena-note"></p>
         <p><strong>Zen.</strong> Roll forever. Tiles reappear as you score. Every ten solid matches takes you to a new colour world.</p>
         <p><strong>Rush.</strong> Beat your best score in 60 seconds. The clock starts on your first move and keeps running in menus.</p>
         <p><strong>Puzzle.</strong> Clear six solid and three striped tiles in the fewest rolls. There’s no time limit.</p>
@@ -253,8 +281,8 @@
 
     <dialog id="lobby" aria-labelledby="lobby-title">
       <div class="dialog-heading">
-        <div><p class="eyebrow">TWO-PLAYER RACE</p><h2 id="lobby-title">Play a friend</h2></div>
-        <button type="button" class="icon-button close-dialog" aria-label="Close race lobby">×</button>
+        <div><p class="eyebrow">TWO PLAYERS</p><h2 id="lobby-title">Play a friend</h2></div>
+        <button type="button" class="icon-button close-dialog" aria-label="Close lobby">×</button>
       </div>
       <section id="nearby-panel" hidden>
         <p class="dialog-description">Ask your friend to tap <strong>Play nearby</strong> on the same Wi-Fi. Check your names together, then choose each other.</p>
@@ -263,7 +291,7 @@
         <button type="button" class="text-button" id="stop-nearby">Stop looking</button>
       </section>
       <div id="lobby-entry">
-        <p class="dialog-description">Same board, 75 seconds each. Go for the high score.</p>
+        <p class="dialog-description">Create a room and choose a game, or join a friend.</p>
         <div id="pair-options">
           <button type="button" class="primary-button" id="find-nearby">Play nearby</button>
           <p>Find players sharing your internet connection. Others on the network may appear too.</p>
@@ -283,6 +311,12 @@
       </div>
       <div id="lobby-room" hidden>
         <p class="dialog-description" id="room-description"></p>
+        <div id="arena-choices" role="group" aria-label="Choose a game" hidden></div>
+        <div id="arena-brief" hidden>
+          <h3></h3>
+          <p></p>
+          <div id="arena-seats"></div>
+        </div>
         <div class="room-invite" id="room-invite">
           <img id="room-qr" alt="Room invitation QR code">
           <p>Scan with your phone camera and tap Join room.</p>
@@ -295,6 +329,7 @@
           </div>
         </div>
         <div class="dialog-actions">
+          <div id="arena-consent" hidden></div>
           <button type="button" class="primary-button" id="start-race" hidden>Start race</button>
           <button type="button" class="text-button" id="leave-race">Leave room</button>
         </div>

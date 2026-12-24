@@ -19,6 +19,7 @@ import { setupPairing } from './pairing.js';
 import { setupZen } from './zen/ui.js';
 import { describe, preview } from './zen/hints.js';
 import { setupHold } from './zen/hold.js';
+import { setupArena } from './arena/client.js';
 
 const byId = (id) => document.getElementById(id);
 const sound = setupSound(byId('sound-toggle'), byId('music-toggle'));
@@ -97,6 +98,7 @@ let reward = null;
 let previewsByDirection = new Map();
 let gesture;
 let priorFaces;
+const staticPreview = import.meta.env.MODE === 'pages';
 const zen = setupZen({
   inZen: () => !room && practice.mode === 'Zen',
   busy: () => Boolean(landing),
@@ -118,6 +120,29 @@ const hold = setupHold(rollButtons, {
     drawing.placeCube(player);
     byId('face-status').textContent = priorFaces;
     zen.scheduleHint();
+  },
+});
+const arena = setupArena({
+  enterOnRoll, sound,
+  settings: () => ({
+    motion: motionChoice === 'on' && !motionPreference.matches,
+    sound: byId('sound-toggle').getAttribute('aria-pressed') === 'true',
+    music: byId('music-toggle').getAttribute('aria-pressed') === 'true',
+  }),
+  send(message) {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  },
+  suspend() {
+    clearTimeout(clockTimer);
+    clearRollPresentation();
+    gesture = null;
+    pending = [];
+    active = false;
+    byId('lobby-button-label').textContent = 'Leave room';
+  },
+  leave() {
+    abandonRoom();
+    openLobby();
   },
 });
 
@@ -155,6 +180,7 @@ function opponent() {
 }
 
 function renderGame() {
+  if (arena.active) return;
   sound.gameplay(active && (Boolean(room) || player.moves > 0));
   const onScreen = landing ?? player;
   const friend = opponent();
@@ -291,6 +317,7 @@ function overlay(label, title, text, action) {
 
 function updateClock(force = false) {
   clearTimeout(clockTimer);
+  if (arena.active) return;
   byId('retry-puzzle').hidden = true;
   if (!room) {
     byId('lobby-button-label').textContent = 'Play a friend';
@@ -344,10 +371,12 @@ function updateClock(force = false) {
       if (!wasActive || !reward) setStatus(idleStatus);
     } else if (room.phase === 'waiting') {
       const ready = room.players.length === 2;
-      overlay('FRIEND RACE', ready ? 'Both players in' : 'Room ready',
-        ready ? 'The host starts the race when both players are ready.' : `Share room code ${room.code} to invite a friend.`,
-        'Open race room');
-      setStatus(ready ? 'Both racers are in the room.' : 'Waiting for a friend to join.');
+      const title = arena.title;
+      byId('lobby-button-label').textContent = `${title} room`;
+      overlay(`FRIEND ${title.toUpperCase()}`, ready ? 'Both players in' : 'Room ready',
+        ready ? 'Open the room to get ready together.' : `Share room code ${room.code} to invite a friend.`,
+        'Open room');
+      setStatus(ready ? 'Both players are in the room.' : 'Waiting for a friend to join.');
     } else if (countdown !== null) {
       overlay('GET READY', String(countdown), 'Both players start on the same board.');
       setStatus('Race starting.');
@@ -368,6 +397,7 @@ function updateClock(force = false) {
 }
 
 function takeTurn(direction) {
+  if (arena.active) return;
   updateClock();
   if (!active || cleared(player) || zen.done || document.querySelector('dialog[open]')) return;
   cancelGesture();
@@ -537,6 +567,7 @@ for (const type of ['lostpointercapture', 'pointercancel']) {
 const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', f: 'flip', F: 'flip' };
 const zenKeys = { w: 'up', a: 'left', s: 'down', d: 'right' };
 document.addEventListener('keydown', (event) => {
+  if (arena.active) return;
   const direction = keys[event.key] ?? (zen.available() && zenKeys[event.key.toLowerCase()]);
   if (!direction || event.target.matches('select, input, textarea') || document.querySelector('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey) return;
   if (direction === 'flip' && (room || event.repeat)) return;
@@ -550,6 +581,7 @@ for (const button of rollButtons) {
 byId('new-board').addEventListener('click', () => newPractice());
 byId('retry-puzzle').addEventListener('click', () => newPractice());
 byId('solo-mode').addEventListener('change', ({ target }) => {
+  if (room || arena.active) return;
   zen.exit();
   sessions.set(practice.mode, practice);
   practice = sessions.get(target.value) ?? startSolo(target.value);
@@ -572,7 +604,13 @@ function lobbyStatus(text, error = false) {
 function renderLobby() {
   byId('lobby-entry').hidden = Boolean(room);
   byId('lobby-room').hidden = !room;
+  byId('lobby-title').textContent = arena.active ? 'Leave room?' : 'Play a friend';
   if (!room) return;
+  if (arena.active) {
+    byId('room-description').textContent = 'Time keeps running. Leaving ends the match for both players.';
+    byId('room-invite').hidden = byId('start-race').hidden = true;
+    return;
+  }
   const paired = room.players.length === 2;
   const waiting = room.phase === 'waiting';
   const finished = room.phase === 'finished';
@@ -580,20 +618,22 @@ function renderLobby() {
   byId('invite-link').value = inviteUrl(room.code);
   pairing.roomReady(room, byId('invite-link').value);
   byId('room-description').textContent = waiting
-    ? (paired ? `Room ${room.code} · Both players are ready.` : `Room ${room.code} · Send your friend the link or room code.`)
+    ? (paired ? `Room ${room.code} · Both players are here.` : `Room ${room.code} · Send your friend the link or room code.`)
     : (finished ? (paired ? 'Race complete. The host can start a rematch.' : 'Your friend has left the room.') : 'Race in progress.');
   const start = byId('start-race');
-  start.hidden = room.seat !== 0 || !paired || (!waiting && !finished);
+  start.hidden = arena.mode !== 'race' || room.seat !== 0 || !paired || (!waiting && !finished);
   start.textContent = finished ? 'Start rematch' : 'Start race';
 }
 
 function openLobby() {
+  if (staticPreview) return;
   renderLobby();
   if (!lobby.open) lobby.showModal();
 }
 
 function abandonRoom() {
   pairing.cancel();
+  arena.reset();
   const prior = socket;
   socket = null;
   prior?.close();
@@ -607,6 +647,7 @@ function abandonRoom() {
   }
   resetCube(practice.board, practice.player);
   renderLobby();
+  if (!lobby.open) byId('open-lobby').focus();
 }
 
 function onRoom(message) {
@@ -641,10 +682,10 @@ function onRoom(message) {
 }
 
 function connect(command, nearbyHost = false) {
-  if (socket || room) return;
+  if (staticPreview || socket || room) return;
   if (!nearbyHost) pairing.cancel();
   codeInput.removeAttribute('aria-invalid');
-  lobbyStatus('Connecting to the race room…');
+  lobbyStatus('Connecting to the room…');
   const url = new URL('/rooms', location.href);
   if (command.type === 'join') url.searchParams.set('code', command.code);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -654,13 +695,22 @@ function connect(command, nearbyHost = false) {
     if (socket === connection && !room) connection.close();
   }, 7000);
   connection.addEventListener('open', () => {
-    if (socket === connection) connection.send(JSON.stringify(command));
+    if (socket === connection) connection.send(JSON.stringify({ ...command, ...arena.capabilities }));
   });
   connection.addEventListener('message', ({ data }) => {
     if (socket !== connection) return;
     clearTimeout(timeout);
     const message = JSON.parse(data);
-    if (message.type === 'room') {
+    if (message.type === 'arenaState') {
+      arena.onState(message);
+    } else if (message.type === 'arenaLobby') {
+      arena.onLobby(message);
+      if (!arena.active && room?.phase === 'waiting') {
+        updateClock(true);
+        renderLobby();
+      }
+    } else if (message.type === 'room' && !arena.active) {
+      if (message.phase !== 'waiting') arena.reset();
       onRoom(message);
     } else if (message.type === 'unavailable') {
       socket = null;
@@ -676,8 +726,8 @@ function connect(command, nearbyHost = false) {
     const hadRoom = Boolean(room);
     if (hadRoom) abandonRoom();
     else socket = null;
-    const text = hadRoom ? 'The race connection dropped. Create or join a room to start again.' :
-      'We couldn’t connect to a race room. Try again, or close this window to play solo.';
+    const text = hadRoom ? 'Connection lost. Create or join a new room to play again.' :
+      'We couldn’t connect to the room. Try again, or close this window to play solo.';
     if (!help.open && !tour.open) openLobby();
     lobbyStatus(text, true);
     if (help.open || tour.open) setStatus(text);
@@ -738,6 +788,7 @@ byId('leave-race').addEventListener('click', () => {
   lobby.close();
 });
 byId('overlay-action').addEventListener('click', () => {
+  if (arena.active) return;
   if (!room) newPractice(practice.mode === 'Puzzle' ? (practice.puzzle + 1) % PUZZLES.length : 0);
   else if (room.phase === 'finished' && room.players.length < 2) abandonRoom();
   else openLobby();
@@ -746,7 +797,6 @@ byId('overlay-action').addEventListener('click', () => {
 resetCube(board, player);
 document.addEventListener('visibilitychange', () => updateClock(true));
 const tour = setupTour();
-const staticPreview = import.meta.env.MODE === 'pages';
 if (staticPreview) {
   byId('open-lobby').hidden = true;
   byId('race-help').hidden = true;

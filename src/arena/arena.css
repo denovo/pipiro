@@ -1,0 +1,164 @@
+#arena-choices, #arena-seats, #arena-consent, #arena-rematch, #arena-pad {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+#arena-choices { margin-bottom: 15px; }
+.arena-choice {
+  flex: 1;
+  min-width: 0;
+  background: #201830;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: .82rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: left;
+}
+.arena-choice strong { display: block; font-size: 1.06rem; margin-bottom: 5px; color: var(--ink); }
+.arena-choice[aria-pressed=true] { border-color: #c4f9f3; background: #284147; color: #e7fcff; }
+.arena-choice[aria-pressed=true] strong::after { content: " ✓"; color: #a2fbef; }
+#arena-brief h3 { margin: 0 0 5px; font-size: 1.15rem; }
+#arena-brief p, #arena-consent p, #arena-rematch p, .arena-note {
+  font-size: .91rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+#arena-seats { font-weight: 750; margin-top: 12px; gap: 16px; font-size: .9rem; }
+#arena-consent, #arena-rematch { align-items: center; flex-wrap: wrap; }
+#arena-consent { width: 100%; justify-content: space-between; }
+.arena-note { display: none; }
+.arena-open .arena-note { display: block; margin-top: 10px; }
+.arena-open :is(.intro, .game-layout, .footer, #tour-restart, .help-steps > :not(#arena-help)) { display: none; }
+.arena-open body {
+  height: 100dvh;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.arena-open .masthead { min-height: 52px; border: none; }
+.arena-open .shell { width: min(100% - 16px, 940px); }
+.arena-open #arena-settings { background: transparent; border-color: transparent; }
+#shared-arena {
+  height: 100%;
+  display: grid;
+  grid-template: "hud" auto "board" minmax(0, 1fr) "status" auto "pad" auto / minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 5% 42%, #b64a8048, transparent 53%),
+    radial-gradient(ellipse at 97% 58%, #286c8e61, transparent 53%),
+    radial-gradient(ellipse at 52% 50%, #583273, #231b39 75%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(10px, 2vh, 20px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  outline: none;
+}
+#shared-arena button:focus-visible, #arena-choices button:focus-visible { outline-color: white; }
+.arena-hud {
+  grid-area: hud;
+  width: min(100%, 650px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 9px;
+  align-items: center;
+}
+.arena-score {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 1.5vw, 16px);
+  color: var(--seat);
+}
+.arena-score span { font-size: clamp(.89rem, 3vw, 1.25rem); font-weight: 750; }
+.arena-score strong { font: 800 clamp(1.8rem, 5vw, 2.6rem)/1 var(--mono); }
+#arena-friend { flex-direction: row-reverse; }
+.arena-time { text-align: center; }
+#arena-title {
+  color: #e7ddfc;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  font: bold .74rem var(--mono);
+  margin-bottom: 3px;
+}
+#arena-clock { font: 800 clamp(1.5rem, 4vw, 2rem)/1 var(--mono); }
+.last-ten #arena-clock, .last-ten #arena-title { color: #ffe495; }
+#arena-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  height: 10px;
+  overflow: hidden;
+  background: #100f26;
+  box-shadow: 0 0 0 1px #746588;
+  border-radius: 10px;
+}
+#arena-mode, #arena-controls { display: contents; }
+[data-arena-board] {
+  grid-area: board;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+  filter: drop-shadow(0 7px 6px #0c07185c);
+}
+.arena-dice { pointer-events: none; }
+.arena-dice polygon { stroke-linejoin: round; stroke: #1d1333; stroke-width: 2.8px; }
+.arena-dice text { fill: #211537; font: 900 25px system-ui; text-anchor: middle; dominant-baseline: central; }
+.arena-badge rect { stroke-width: 2; }
+.arena-badge text { font-size: 14px; }
+#arena-status { grid-area: status; font-weight: 650; text-align: center; }
+#arena-status:empty { display: none; }
+#arena-pad { grid-area: pad; justify-content: center; }
+#arena-pad button {
+  width: min(20vw, 75px);
+  height: clamp(46px, 7vh, 58px);
+  font: bold 1.6rem system-ui;
+  border-radius: 14px;
+  border-color: #9d88bb;
+  background: linear-gradient(#53426e, #382c53);
+  box-shadow: inset 0 1px #ffffff40, 0 3px #151026;
+}
+#arena-pad button:hover { background: #655381; }
+#arena-pad button:active { transform: translateY(2px); }
+#arena-pad[inert] { opacity: .65; }
+#arena-result {
+  grid-row: status-start / pad-end;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  text-align: center;
+  gap: 12px;
+}
+#arena-outcome { font-size: clamp(1.3rem, 4vw, 1.7rem); outline: none; }
+#arena-totals { font-size: .94rem; color: var(--muted); }
+#arena-rematch { justify-content: center; }
+@media (max-width: 540px) {
+  #arena-result > div:first-child { width: 100%; }
+  #arena-rematch p { width: 100%; }
+  #arena-rematch { display: contents; }
+  .arena-score, #arena-friend { flex-direction: column; }
+  .arena-open #view-toggle span { display: none; }
+  .arena-open .masthead-actions { gap: 1px; }
+  .arena-open #open-lobby svg { display: none; }
+  #arena-seats { flex-wrap: wrap; font-size: .8rem; gap: 7px; }
+  #arena-choices { flex-wrap: wrap; }
+  .arena-choice { padding: 8px; flex-basis: 100px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #shared-arena {
+    grid-template: "board hud" auto "board status" 1fr "board pad" auto / minmax(0, 1fr) clamp(245px, 36vw, 320px);
+    gap: 8px;
+  }
+  #arena-result { grid-column: 2; gap: 6px; }
+  .arena-score, #arena-friend { flex-direction: column; gap: 4px; }
+  .arena-score span { font-size: .85rem; }
+  #arena-pad button { width: 22%; }
+  #arena-rematch { display: contents; }
+  #arena-rematch p { width: 100%; }
+}
