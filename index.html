@@ -67,6 +67,15 @@
               </select>
               <span class="mode-value" id="mode-value" hidden>Race</span>
             </div>
+            <div id="zen-goal" role="progressbar" aria-valuemin="0" hidden>
+              <strong id="zen-count"></strong>
+              <div class="goal-ticks" id="zen-ticks" aria-hidden="true"></div>
+            </div>
+            <div id="practice-actions" hidden>
+              <button type="button" class="secondary-button" id="reset-step" hidden>Reset step</button>
+              <button type="button" class="text-button" id="skip-practice">Skip</button>
+              <button type="button" class="primary-button" id="play-zen" hidden>Play Zen</button>
+            </div>
             <div class="hud-block" id="rival-hud" hidden>
               <span class="stat-label">FRIEND</span>
               <span class="score-value" id="rival-score">0000</span>
@@ -170,6 +179,14 @@
       <button type="button" id="sound-toggle" aria-pressed="true" hidden>Sound effects</button>
       <button type="button" id="music-toggle" aria-pressed="true" hidden>Background music</button>
       <button type="button" id="motion-toggle" aria-pressed="true">Ambient motion</button>
+      <label id="zen-hints-setting" hidden>Move hints
+        <select id="zen-hints">
+          <option value="guided">Guided</option>
+          <option value="scoring">Scoring only</option>
+          <option value="off">Off</option>
+        </select>
+      </label>
+      <label id="zen-pad-setting" hidden><input type="checkbox" id="zen-pad"> Show arrow controls</label>
     </dialog>
 
     <dialog id="collection" aria-labelledby="collection-title">
@@ -210,6 +227,11 @@
         <button type="button" class="icon-button close-dialog" aria-label="Close instructions">×</button>
       </div>
       <div class="help-steps">
+        <div id="practice-help" hidden>
+          <button type="button" class="secondary-button" id="practice-replay">Practise Zen</button>
+          <p>Five guided matches. Your Zen board waits for you. Practice highlights the target even with move hints off.</p>
+          <p>Hold a neighbour or arrow to preview, then release to cancel. An underline shows the bottom face. A check means you’ll score.</p>
+        </div>
         <p><strong>Zen.</strong> Roll forever. Tiles reappear as you score. Every ten solid matches takes you to a new colour world.</p>
         <p><strong>Rush.</strong> Beat your best score in 60 seconds. The clock starts on your first move and keeps running in menus.</p>
         <p><strong>Puzzle.</strong> Clear six solid and three striped tiles in the fewest rolls. There’s no time limit.</p>
@@ -219,6 +241,7 @@
         <p><strong>Roll.</strong> Swipe along the grid, tap a neighbouring tile, or use the arrows. Lit tiles score on the next roll. The swatches on each arrow show the face that will land on top, then the face underneath.</p>
         <p><strong>Match.</strong> Land on a solid tile with its colour and symbol on <b>top</b> to collect it for 100 points.</p>
         <p><strong>Blend.</strong> Land on a striped tile with the colour shown first in its recipe on the <b>bottom</b> to make a blend for 150 points.</p>
+        <details><summary>Colour Lab recipes</summary><div id="help-recipes"></div></details>
         <p><strong>Combo.</strong> Collect a match, then make a blend within your next three rolls for 75 extra points.</p>
         <p id="race-help"><strong>Race.</strong> You have 75 seconds on identical boards. The icy blue cube follows your friend’s moves. You can share a square and both score on it. High score wins; fewer rolls breaks a tie.</p>
       </div>

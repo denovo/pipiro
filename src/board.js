@@ -2,6 +2,7 @@ import { color, interpolateRgb, polygonHull, select, timer } from 'd3';
 import { COLORS, DIRECTIONS, RECIPES, SIZE, START_FACES } from './rules.js';
 import { CAMERA, CORNERS, SIDES, diePose, dot, flipPose, onBoard, project, spinPose } from './scene.js';
 import { SPECIALS } from './solo.js';
+import { createHintLayer } from './zen/layer.js';
 
 const ROLL_MS = 235;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -122,6 +123,7 @@ export function createBoard(element, { demo = false } = {}) {
   let cells;
   let lastBoard;
   const local = createDie(false);
+  const drawHints = demo ? undefined : createHintLayer(local.layer, groundSquare, markPath);
   let ghost;
   let lastOpponent;
   let sparkle;
@@ -327,7 +329,7 @@ export function createBoard(element, { demo = false } = {}) {
   }
 
   return {
-    drawTiles, showReward, clearReward,
+    drawTiles, showReward, clearReward, drawHints,
     hitsCube(x, y) {
       const matrix = local.layer.node().getScreenCTM();
       if (!matrix) return false;
