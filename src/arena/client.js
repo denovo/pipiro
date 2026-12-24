@@ -165,7 +165,8 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
     input?.destroy();
     view?.destroy();
     root.replaceChildren();
-    text(get('live'), '');
+    for (const id of ['live', 'status', 'outcome', 'totals']) text(get(id), '');
+    for (const animation of surface.getAnimations({ subtree: true })) animation.cancel();
     view = input = dice = state = syncing = lastClock = null;
   }
 
@@ -183,6 +184,8 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
       if (dialog.open) dialog.close();
       surface.focus({ preventScroll: true });
       lastAnnounced = -Infinity;
+      state = next;
+      received = performance.now();
       input = bindInput({ surface, pad: get('pad'), current: () => state, playable, send, enterOnRoll });
       dice = createDice(root, settings);
       const { mount, rules, description } = catalog[next.mode];
@@ -194,6 +197,7 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
     state = recovering || !order ? { ...next, events: [] } : next;
     input.ack(state.ack[state.seat]);
     sound.gameplay(state.phase === 'playing');
+    if (settings().sound) modes[state.mode].feedback?.(sound, state);
     scores();
     renderLobby();
     view.render(state);

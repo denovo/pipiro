@@ -4,6 +4,9 @@
   stroke-linecap: round;
   opacity: .53;
 }
+.paint-well { pointer-events: none; stroke: #ffdc75; stroke-width: 4; }
+.paint-well[data-phase=warning] { stroke: #ffbec6; }
+.paint-well[data-phase=warning] > circle:first-child { stroke-dasharray: 5; }
 [data-arena-board] .paint-near > rect {
   stroke: #ffeaff;
   stroke-width: 3;

@@ -1,6 +1,6 @@
 import * as race from '../race.js';
 import { VERSION, validCommand } from '../../src/arena/contract.js';
-import { modes, enabled } from './registry.js';
+import { modes, enabled, options } from './registry.js';
 import { startRound, reduceRound, snapshot, wakeAt } from './round.js';
 
 // Only this record crosses the storage boundary. A null capability means an
@@ -110,7 +110,7 @@ export function receive(room, seat, message, now, env) {
   }
   if (type === 'arenaStart' && seat === 0 && room.ready.every(Boolean) && round === (room.game?.round ?? 0)) {
     room.game = startRound(modes[room.mode], {
-      seed: crypto.randomUUID(), round: round + 1, now,
+      seed: crypto.randomUUID(), round: round + 1, now, options: options(room.mode, env),
     });
     resetReady(room);
     return { lobby: true, state: true };

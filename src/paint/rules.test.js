@@ -87,3 +87,59 @@ test('seeded legal walks preserve inputs and occupancy after every move', () => 
     }
   }
 });
+
+function nearWell() {
+  const match = harness(paint, { options: { wells: true } });
+  for (const [i, direction] of ['right', 'right', 'up'].entries()) {
+    match.advance(103000 + i * 240);
+    match.send(0, { kind: 'move', direction });
+  }
+  return match;
+}
+
+test('both waves warn for 2s, activate for 8s, expire before equal-time input and catch up once', () => {
+  const match = nearWell();
+  assert.equal(match.nextWake(), 116000);
+  const state = match.read().state;
+  const late = paint.advance(state, 200000);
+  assert.deepEqual(late.events.map(e => e.at), [116000, 118000, 126000, 141000, 143000, 151000].flatMap(t => [t, t]));
+  assert.equal(paint.nextWake(late.state), null);
+  assert.deepEqual(paint.advance(late.state, 200000).events, []);
+  for (const [at, triggers] of [[117999, false], [118000, true], [125999, true], [126000, false],
+    [142999, false], [143000, true], [150999, true], [151000, false]]) {
+    const { state: next, events } = paint.act(state, move('up'), at);
+    invariant(next);
+    assert.equal(events.some(e => e.kind === 'splash'), triggers);
+    assert.equal(next.owners[3], triggers ? 0 : null);
+  }
+});
+
+test('no automatic splash, one splash per well per wave, even with a stationary opponent', () => {
+  const match = nearWell();
+  const step = (seat, direction) => match.send(seat, { kind: 'move', direction });
+  match.advance(105000);
+  step(0, 'up');
+  for (const [i, direction] of ['left', 'up', 'up'].entries()) {
+    match.advance(106000 + i * 240);
+    step(1, direction);
+  }
+  const before = match.read().state;
+  const active = match.advance(118000);
+  assert.deepEqual(active.state.owners, before.owners);
+  assert.deepEqual(active.state.wells.map(w => w.phase), ['active', 'active', 'pending', 'pending']);
+  step(0, 'down');
+  match.advance(118240);
+  const after = step(0, 'up');
+  assert.equal(after.state.owners[11], 0);
+  assert.deepEqual(after.state.players[1], before.players[1]);
+  const claims = after.events.filter(e => e.kind === 'claim');
+  assert.equal(new Set(claims.map(e => e.cell)).size, claims.length);
+  assert.deepEqual(after.state.wells.map(w => w.phase), ['spent', 'active', 'pending', 'pending']);
+  assert.equal(step(1, 'left').events.some(e => e.kind === 'splash'), false);
+  match.advance(143000);
+  step(0, 'down');
+  match.advance(143240);
+  const again = step(0, 'up');
+  assert.equal(again.events.filter(e => e.kind === 'splash').length, 1);
+  invariant(again.state);
+});
