@@ -1,0 +1,31 @@
+[data-arena-board] .paint-texture {
+  fill: none;
+  stroke: #21183c;
+  stroke-linecap: round;
+  opacity: .53;
+}
+.paint-well { pointer-events: none; stroke: #ffdc75; stroke-width: 4; }
+.paint-well[data-phase=warning] { stroke: #ffbec6; }
+.paint-well[data-phase=warning] > circle:first-child { stroke-dasharray: 5; }
+[data-arena-board] .paint-near > rect {
+  stroke: #ffeaff;
+  stroke-width: 3;
+  fill: #63558d;
+}
+[data-arena-board] .paint-hint {
+  fill: white;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font: bold 26px system-ui;
+  paint-order: stroke;
+  stroke: #231b40;
+  stroke-width: 4;
+  pointer-events: none;
+}
+.paint-status {
+  grid-area: status;
+  font-weight: 650;
+  text-align: center;
+  font-size: clamp(.83rem, 3.5vw, 1rem);
+}
+.arena-busy .paint-status, #shared-arena:has(#arena-result:not([hidden])) .paint-status { display: none; }

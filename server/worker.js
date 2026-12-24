@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Nearby, network } from './nearby.js';
-import { addPlayer, completeRound, leave, newRoom, play, snapshot } from './race.js';
+import { DurableRoom } from './arena/durable.js';
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -42,66 +42,26 @@ export class SearchGroup extends DurableObject {
 export class RaceRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.clients = [];
-    // Socket attachments survive hibernation and disappear with the last player.
-    for (const socket of ctx.getWebSockets()) {
-      const { seat, room } = socket.deserializeAttachment();
-      this.clients[seat] = socket;
-      this.room = room;
-    }
+    this.room = new DurableRoom(ctx, env);
+    ctx.blockConcurrencyWhile(() => this.room.restore());
   }
 
-  fetch(request) {
+  async fetch(request) {
     const joining = new URL(request.url).searchParams.has('code');
-    if (!joining && this.room) return new Response(null, { status: 409 });
+    if (!joining && !this.room.accepts(false)) return new Response(null, { status: 409 });
     const [client, server] = Object.values(new WebSocketPair());
-    if (joining && (this.room?.phase !== 'waiting' || this.clients.length !== 1)) {
+    if (joining && !this.room.accepts(true)) {
       server.accept();
       server.send(JSON.stringify({ type: 'unavailable' }));
       server.close(1000);
     } else {
-      this.room ??= newRoom(request.headers.get('X-Room'));
-      this.ctx.acceptWebSocket(server);
-      this.clients.push(server);
-      addPlayer(this.room);
-      this.broadcast();
+      await this.room.connect(server, request.headers.get('X-Room'));
     }
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  broadcast() {
-    this.clients.forEach((socket, seat) => {
-      socket.serializeAttachment({ seat, room: this.room });
-      if (socket.readyState === WebSocket.OPEN) socket.send(snapshot(this.room, seat));
-    });
-  }
-
-  async webSocketMessage(socket, data) {
-    if (typeof data !== 'string' || data.length > 1024) return;
-    let command;
-    try { command = JSON.parse(data); } catch { return; }
-    const seat = this.clients.indexOf(socket);
-    if (seat < 0 || !command || !play(this.room, seat, command)) return;
-    this.broadcast();
-    if (command.type === 'start') await this.ctx.storage.setAlarm(this.room.endsAt);
-  }
-
-  async alarm() {
-    if (this.room?.phase !== 'racing' || Date.now() < this.room.endsAt) return;
-    completeRound(this.room);
-    this.broadcast();
-  }
-
-  webSocketClose(socket) {
-    const seat = this.clients.indexOf(socket);
-    if (seat < 0) return;
-    this.clients.splice(seat, 1);
-    leave(this.room, seat);
-    if (this.clients.length) this.broadcast();
-    else this.room = null;
-  }
-
-  webSocketError(socket) {
-    this.webSocketClose(socket);
-  }
+  webSocketMessage(socket, data) { return this.room.message(socket, data); }
+  alarm() { return this.room.alarm(); }
+  webSocketClose(socket) { return this.room.close(socket); }
+  webSocketError(socket) { return this.room.close(socket); }
 }

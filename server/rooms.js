@@ -1,11 +1,11 @@
 import { randomInt } from 'node:crypto';
 import { Nearby, network } from './nearby.js';
-import { WebSocket, WebSocketServer } from 'ws';
-import { addPlayer, completeRound, leave, newRoom, play, snapshot } from './race.js';
+import { WebSocketServer } from 'ws';
+import { allocate, broadcast, canJoin, createRoom, deadline, depart, receive } from './arena/room.js';
 
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-export function attachRooms(server, { allowOtherUpgrades = false } = {}) {
+export function attachRooms(server, { allowOtherUpgrades = false, now = Date.now, env = process.env } = {}) {
   const rooms = new Map();
   const searches = new Map();
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
@@ -37,11 +37,19 @@ export function attachRooms(server, { allowOtherUpgrades = false } = {}) {
     sockets.close();
   });
 
-  function broadcast(room) {
-    if (room.phase === 'finished') clearTimeout(room.timer);
-    room.clients.forEach((socket, seat) => {
-      if (socket.readyState === WebSocket.OPEN) socket.send(snapshot(room, seat));
-    });
+  function publish(room, update, at) {
+    broadcast(room.data, room.clients, update, at, env);
+    const due = deadline(room.data);
+    if (due === room.due) return;
+    clearTimeout(room.timer);
+    room.due = due;
+    if (due === null) return;
+    room.timer = setTimeout(() => {
+      if (room.due !== due || !room.clients.some(Boolean)) return;
+      room.due = null;
+      const time = now();
+      publish(room, receive(room.data, null, null, time, env), time);
+    }, Math.max(0, due - now()));
   }
 
   sockets.on('connection', (socket) => {
@@ -50,10 +58,15 @@ export function attachRooms(server, { allowOtherUpgrades = false } = {}) {
     socket.on('close', () => {
       if (!room) return;
       const seat = room.clients.indexOf(socket);
-      room.clients.splice(seat, 1);
-      leave(room, seat);
-      if (!room.players.length) rooms.delete(room.code);
-      else broadcast(room);
+      if (room.data.game) room.clients[seat] = null;
+      else room.clients.splice(seat, 1);
+      if (!room.clients.some(Boolean)) {
+        clearTimeout(room.timer);
+        rooms.delete(room.data.race.code);
+        return;
+      }
+      const at = now();
+      publish(room, depart(room.data, seat, at), at);
     });
     socket.on('message', (data, isBinary) => {
       if (isBinary) return;
@@ -66,28 +79,22 @@ export function attachRooms(server, { allowOtherUpgrades = false } = {}) {
           do {
             code = Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
           } while (rooms.has(code));
-          room = { ...newRoom(code), clients: [] };
+          room = { data: createRoom(code), clients: [], due: null };
           rooms.set(code, room);
         } else if (message.type === 'join') {
           const found = rooms.get(message.code);
-          if (!found || found.phase !== 'waiting' || found.players.length !== 1) {
+          if (!canJoin(found?.data)) {
             socket.send(JSON.stringify({ type: 'unavailable' }));
             return;
           }
           room = found;
         } else return;
-        addPlayer(room);
         room.clients.push(socket);
+        publish(room, allocate(room.data, message, env), now());
       } else {
-        if (!play(room, room.clients.indexOf(socket), message)) return;
-        if (message.type === 'start') {
-          room.timer = setTimeout(() => {
-            completeRound(room);
-            broadcast(room);
-          }, room.endsAt - Date.now());
-        }
+        const at = now();
+        publish(room, receive(room.data, room.clients.indexOf(socket), message, at, env), at);
       }
-      broadcast(room);
     });
   });
 }
