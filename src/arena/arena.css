@@ -26,6 +26,7 @@
   color: var(--muted);
 }
 #arena-seats { font-weight: 750; margin-top: 12px; gap: 16px; font-size: .9rem; }
+#arena-seats span, .arena-score span { display: inline-flex; align-items: center; gap: 4px; }
 #arena-consent, #arena-rematch { align-items: center; flex-wrap: wrap; }
 #arena-consent { width: 100%; justify-content: space-between; }
 .arena-note { display: none; }
@@ -109,8 +110,9 @@
 .arena-dice { pointer-events: none; }
 .arena-dice polygon { stroke-linejoin: round; stroke: #1d1333; stroke-width: 2.8px; }
 .arena-dice text { fill: #211537; font: 900 25px system-ui; text-anchor: middle; dominant-baseline: central; }
+.arena-badge { color: #211537; fill: currentColor; }
 .arena-badge rect { stroke-width: 2; }
-.arena-badge text { font-size: 14px; }
+.arena-badge text { font-size: 15px; }
 #arena-status { grid-area: status; font-weight: 650; text-align: center; }
 #arena-status:empty { display: none; }
 #arena-pad { grid-area: pad; justify-content: center; }
@@ -139,6 +141,10 @@
 #arena-totals { font-size: .94rem; color: var(--muted); }
 #arena-rematch { justify-content: center; }
 @media (max-width: 540px) {
+  #shared-arena { padding-inline: 6px; }
+  .arena-hud { width: calc(100% - 20px); }
+  .arena-score strong { font-size: clamp(2rem, 9vw, 2.5rem); }
+  #arena-clock { font-size: 1.8rem; }
   #arena-result > div:first-child { width: 100%; }
   #arena-rematch p { width: 100%; }
   #arena-rematch { display: contents; }
@@ -149,6 +155,17 @@
   #arena-seats { flex-wrap: wrap; font-size: .8rem; gap: 7px; }
   #arena-choices { flex-wrap: wrap; }
   .arena-choice { padding: 8px; flex-basis: 100px; }
+}
+@media (max-aspect-ratio: 3 / 5) and (min-height: 680px) {
+  #shared-arena { padding-block: 4dvh; }
+  .arena-hud { row-gap: 18px; }
+  #arena-pad { margin-top: 1.5dvh; }
+  #arena-title { font-size: .86rem; }
+  .arena-score span { font-size: 1.04rem; }
+  [data-arena-board] > :is(g, polygon) {
+    transform-origin: center;
+    transform: scale(1.04, 1.23);
+  }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   #shared-arena {

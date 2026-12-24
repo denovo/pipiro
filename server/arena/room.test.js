@@ -8,7 +8,7 @@ const caps = { arenaVersion: 1, modes: ['paint', 'unknown'] };
 const select = (revision, mode = 'paint') => ({ type: 'arenaSelect', revision, mode });
 const ready = revision => ({ type: 'arenaReady', revision, ready: true });
 const start = (revision, round = 0) => ({ type: 'arenaStart', revision, round });
-export const move = (id, round = 1) => ({ type: 'arenaAction', round, id, kind: 'move', direction: 'right' });
+const move = (id, round = 1) => ({ type: 'arenaAction', round, id, kind: 'move', direction: 'right' });
 
 function setup() {
   const room = createRoom('PPR234');
@@ -141,5 +141,48 @@ test('departures at each phase keep stable identities and freeze the first decis
       assert.deepEqual(room.game.result, at < 163000 ? { winner: null, reason: 'left' } : { winner: 1, reason: 'time' });
       assert.equal(room.game.state.players[1].seat, 1);
     }
+  }
+});
+
+test('blocked edge consumes the ID but a fresh move can succeed at the same instant', () => {
+  const { room, send, begin } = setup();
+  begin();
+  send(0, { ...move(1), direction: 'left' }, 103000);
+  const before = structuredClone(room.game.state);
+  assert.equal(send(0, { ...move(2), direction: 'left' }, 103240).state, true);
+  assert.equal(room.game.ack[0], 2);
+  send(0, move(2), 103240);
+  assert.deepEqual(room.game.state, before);
+  send(0, move(3), 103240);
+  assert.equal(room.game.state.players[0].moves, 2);
+});
+
+test('mode-specific deadlines precede equal-time actions and stop at the first terminal batch', () => {
+  // A test-only contract probe, independent of the actual Pop plugin.
+  const rules = {
+    id: 'pop', durationMs: 75000,
+    init: () => ({ due: null, ended: false }),
+    act: (state, { kind }, now) => ({
+      state: { ...state, due: now + 2000 }, events: [{ kind }], accepted: true,
+    }),
+    nextWake: state => state.due,
+    advance: (state, now) => now >= state.due
+      ? { state: { ended: true, due: null }, events: [{ kind: 'batch', at: state.due }] }
+      : { state, events: [] },
+    outcome: (state, now) => state.ended ? { winner: 0, reason: 'lastStanding' }
+      : now >= 178000 ? { winner: null, reason: 'draw' } : null,
+    publicState: state => state,
+  };
+  for (const at of [103000, 176000]) {
+    const demo = harness(rules);
+    demo.advance(at);
+    demo.send(0, { kind: 'drop' });
+    assert.equal(demo.nextWake(), at + 2000);
+    demo.clock.set(at + 2000);
+    const end = demo.send(1, { kind: 'move', direction: 'left' });
+    assert.deepEqual(end.ack, [1, 0]);
+    assert.equal(end.result.reason, at === 103000 ? 'lastStanding' : 'draw');
+    assert.deepEqual(end.events.map(e => e.kind), at === 103000 ? ['batch'] : []);
+    assert.equal(demo.nextWake(), null);
   }
 });

@@ -50,7 +50,7 @@ async function nodeAdapter(t, clock) {
   };
 }
 
-function durableAdapter(t, clock) {
+function durableAdapter(t, clock, env = {}) {
   const sockets = new Set();
   const records = new Map();
   const ctx = {
@@ -64,7 +64,7 @@ function durableAdapter(t, clock) {
     getWebSockets: () => [...sockets],
     acceptWebSocket: socket => sockets.add(socket),
   };
-  let room = new DurableRoom(ctx, {}, clock.now);
+  let room = new DurableRoom(ctx, env, clock.now);
   async function connect(code, legacy) {
     const box = inbox();
     let attachment = legacy;
@@ -83,7 +83,7 @@ function durableAdapter(t, clock) {
     };
   }
   connect.restore = async () => {
-    room = new DurableRoom(ctx, {}, clock.now);
+    room = new DurableRoom(ctx, env, clock.now);
     await room.restore();
   };
   connect.wake = () => room.alarm();
@@ -217,6 +217,39 @@ test('legacy Race attachments migrate on first wake', async t => {
   assert.deepEqual(a.attachment(), { seat: 0 });
   const b = await connect(room.code);
   assert.equal((await b.until('room')).players.length, 2);
+  await a.close();
+  await b.close();
+  connect.empty();
+});
+
+test('hibernating during a well wave keeps the selected flags, reschedules and never replays it', async t => {
+  const clock = fakeClock();
+  const env = { PAINT_WELLS: '1' };
+  const connect = durableAdapter(t, clock, env);
+  const { a, b, lobby } = await pair(connect);
+  await begin(a, b, lobby.revision);
+  env.PAINT_WELLS = '0';
+  clock.set(116000);
+  await connect.restore();
+  connect.check(118000);
+  const warning = await a.until('arenaState');
+  assert.deepEqual(warning.events.map(e => e.phase), ['warning', 'warning']);
+  await connect.wake();
+  connect.check(118000);
+  clock.set(118000);
+  await connect.wake();
+  connect.check(126000);
+  const active = await a.until('arenaState');
+  assert.deepEqual(active.events.map(e => e.phase), ['active', 'active']);
+  clock.set(150000);
+  await connect.restore();
+  connect.check(151000);
+  const restored = await a.until('arenaState');
+  assert.deepEqual(restored.events.map(e => e.at), [126000, 126000, 141000, 141000, 143000, 143000]);
+  await a.send(sync);
+  const current = await a.until('arenaState');
+  assert.equal(current.seq, restored.seq);
+  assert.deepEqual(current.events, []);
   await a.close();
   await b.close();
   connect.empty();

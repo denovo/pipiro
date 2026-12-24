@@ -24,7 +24,7 @@ export function bindInput({ surface, pad, current, playable, send, enterOnRoll }
     if (action.kind === 'move') {
       if (pending || now - lastMove < MOVE_MS) return;
       lastMove = now;
-      pending = { id: id + 1, at: now };
+      pending = { id: id + 1, at: now, moves: me().moves };
     }
     enterOnRoll();
     send({ type: 'arenaAction', round: current().round, id: ++id, ...action });
@@ -73,8 +73,11 @@ export function bindInput({ surface, pad, current, playable, send, enterOnRoll }
   return {
     act,
     stale: time => pending && time - pending.at > 2000,
-    ack(value) {
-      if (pending && value >= pending.id) pending = null;
+    ack(value, moves) {
+      if (pending && value >= pending.id) {
+        if (moves === pending.moves) lastMove = -Infinity;
+        pending = null;
+      }
       id = Math.max(id, value);
     },
     clear() { gesture = pending = null; },

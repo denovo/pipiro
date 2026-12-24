@@ -1,6 +1,6 @@
 import './arena.css';
 import { VERSION, compareState, SIZE } from './contract.js';
-import { createDice, identities } from './dice.js';
+import { createDice, identities, symbol } from './dice.js';
 import { bindInput } from './input.js';
 import { modes } from './registry.js';
 
@@ -56,16 +56,17 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
       choice.setAttribute('aria-pressed', String(choice.dataset.mode === mode));
     }
     get('brief').hidden = !!state || (!paired && !lobby.fallback) || (mode === 'race' && choosing);
+    get('brief').querySelector('h3').hidden = choosing;
     text(get('brief').querySelector('h3'), selected.title);
     text(get('brief').querySelector('p'), lobby.fallback
       ? 'That game isn’t available for both players. You can play Race together.'
-      : [selected.rules, selected.description].filter(Boolean).join(' '));
+      : [selected.rules, !choosing && selected.description].filter(Boolean).join(' '));
     get('seats').replaceChildren();
     if (mode !== 'race') {
       for (const i of [seat, 1 - seat]) {
         const chip = document.createElement('span');
         chip.style.color = identities[i].paint;
-        chip.textContent = `${identities[i].mark} ${i === seat ? 'You' : 'Friend'} · ${identities[i].name}`;
+        chip.append(symbol(i), `${i === seat ? 'You' : 'Friend'} · ${identities[i].name}`);
         get('seats').append(chip);
       }
     }
@@ -138,8 +139,11 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
       const identity = identities[i];
       block.style.setProperty('--seat', identity.paint);
       const label = name === 'you' ? 'You' : 'Friend';
-      if (!block.children.length) block.innerHTML = '<span></span><strong></strong>';
-      text(block.firstChild, `${identity.mark} ${label}`);
+      if (!block.children.length) block.append(document.createElement('span'), document.createElement('strong'));
+      if (block.dataset.seat !== String(i)) {
+        block.dataset.seat = i;
+        block.firstChild.replaceChildren(symbol(i), label);
+      }
       text(block.lastChild, String(counts[i]));
       block.setAttribute('aria-label', `${label}, ${identity.name}, ${counts[i]}`);
       const bar = get('bar').children[Number(i !== seat)];
@@ -176,6 +180,7 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
     if (order < 0 || (!order && (!syncing || next.now < state.now))) return;
     const fresh = state?.round !== next.round;
     const recovering = !!syncing || document.hidden || (!fresh && next.seq > state.seq + 1);
+    const changedPhase = fresh || state.phase !== next.phase;
     if (fresh) {
       unmount();
       suspend();
@@ -195,12 +200,13 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
     received = performance.now();
     syncing = null;
     state = recovering || !order ? { ...next, events: [] } : next;
-    input.ack(state.ack[state.seat]);
+    input.ack(state.ack[state.seat], state.state.players[state.seat].moves);
     sound.gameplay(state.phase === 'playing');
     if (settings().sound) modes[state.mode].feedback?.(sound, state);
     scores();
-    renderLobby();
+    if (changedPhase) renderLobby();
     view.render(state);
+    if (recovering || state.result) dice.snap();
     cancelAnimationFrame(frameId);
     frame(received);
   }
@@ -209,6 +215,7 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
   return {
     capabilities: Object.keys(modes).length ? { arenaVersion: VERSION, modes: Object.keys(modes) } : {},
     get active() { return !!state; },
+    get finished() { return !!state?.result; },
     get mode() { return lobby?.mode ?? 'race'; },
     get title() { return catalog[lobby?.mode ?? 'race'].title; },
     onState,

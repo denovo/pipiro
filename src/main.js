@@ -607,7 +607,8 @@ function renderLobby() {
   byId('lobby-title').textContent = arena.active ? 'Leave room?' : 'Play a friend';
   if (!room) return;
   if (arena.active) {
-    byId('room-description').textContent = 'Time keeps running. Leaving ends the match for both players.';
+    byId('room-description').textContent = arena.finished ? 'Leave to play solo or create a new room.'
+      : 'Time keeps running. Leaving ends the match for both players.';
     byId('room-invite').hidden = byId('start-race').hidden = true;
     return;
   }
@@ -710,7 +711,7 @@ function connect(command, nearbyHost = false) {
         renderLobby();
       }
     } else if (message.type === 'room' && !arena.active) {
-      if (message.phase !== 'waiting') arena.reset();
+      if (message.phase !== 'waiting' && room?.phase === 'waiting') arena.reset();
       onRoom(message);
     } else if (message.type === 'unavailable') {
       socket = null;
