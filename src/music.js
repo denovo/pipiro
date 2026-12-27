@@ -113,23 +113,44 @@ export function instruments(context, output) {
   };
 }
 
+const historyKey = 'pipiro-music-history';
+
+function shuffledTracks() {
+  let history;
+  try {
+    history = JSON.parse(localStorage.getItem(historyKey));
+  } catch { /* Storage may be unavailable. */ }
+  let opener, last = history?.last, previousOpener = history?.opener;
+  const remaining = new Set();
+
+  return () => {
+    const newRound = !remaining.size;
+    if (newRound) tracks.forEach(track => remaining.add(track));
+    const choices = [...remaining].filter(track =>
+      track.name !== last && (!newRound || track.name !== previousOpener));
+    const pool = choices.length ? choices : [...remaining];
+    const track = pool[Math.floor(Math.random() * pool.length)];
+    remaining.delete(track);
+    if (newRound) previousOpener = track.name;
+    opener ??= track.name;
+    last = track.name;
+    try {
+      localStorage.setItem(historyKey, JSON.stringify({ opener, last }));
+    } catch { /* Keep shuffling in memory. */ }
+    return track;
+  };
+}
+
 export function createPlaylist(context, onTrack) {
   const bus = context.createGain();
   bus.gain.value = 0;
   bus.connect(context.destination);
   const play = instruments(context, bus);
-  let queue = [], track, sheet, cursor, start, timer, position = 0;
+  const pickTrack = shuffledTracks();
+  let track, sheet, cursor, start, timer, position = 0;
 
   function next() {
-    if (!queue.length) {
-      queue = [...tracks];
-      for (let i = queue.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [queue[i], queue[j]] = [queue[j], queue[i]];
-      }
-      if (queue.at(-1) === track) queue.reverse();
-    }
-    track = queue.pop();
+    track = pickTrack();
     sheet = score(track);
     cursor = 0;
     onTrack(track.name);
