@@ -2,7 +2,7 @@ import { interpolateRgb, rgb } from 'd3';
 
 const { PI, sin, cos } = Math;
 const TAU = PI * 2;
-const worlds = {
+export const worlds = {
   Sunset: '#ff816d', Aurora: '#2cded3', Nebula: '#f897ff', Supernova: '#ffbd45', Midnight: '#4da4ff',
 };
 
@@ -169,10 +169,9 @@ const scenes = [
   [prism, '#e636ae', '#1778f4', '#ffb147'],
 ];
 
-export function backdrop(index, world, accent) {
-  const [draw, ...colors] = scenes[index % scenes.length];
+function backdrop([draw, ...colors], tint, custom) {
   const palette = colors.map(color =>
-    rgb(interpolateRgb(color, accent || worlds[world])(accent ? .48 : .16)).formatHex());
+    rgb(interpolateRgb(color, tint)(custom ? .48 : .16)).formatHex());
   return (context, time) => {
     const { width, height } = context.canvas;
     const scale = Math.max(width, height) / 1000;
@@ -180,5 +179,34 @@ export function backdrop(index, world, accent) {
     context.setTransform(scale, 0, 0, scale, width / 2, height / 2);
     draw(context, time, palette);
     context.restore();
+  };
+}
+
+// Retain the vector scenes for devices without WebGL 2.
+export function canvasShow(canvas) {
+  const context = canvas.getContext('2d', { alpha: false });
+  const buffer = document.createElement('canvas').getContext('2d', { alpha: false });
+  if (!context || !buffer) return null;
+  let frames;
+  return {
+    theme(color, custom) {
+      frames = scenes.map(scene => backdrop(scene, color, custom));
+    },
+    draw(index, time, fade) {
+      frames[index % frames.length](context, time);
+      if (fade === 1) return;
+      const scale = Math.max(canvas.width / buffer.canvas.width, canvas.height / buffer.canvas.height) * (1 + .05 * fade);
+      const w = buffer.canvas.width * scale, h = buffer.canvas.height * scale;
+      context.globalAlpha = 1 - fade * fade * (3 - 2 * fade);
+      context.drawImage(buffer.canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      context.globalAlpha = 1;
+    },
+    snapshot() {
+      if (buffer.canvas.width !== canvas.width || buffer.canvas.height !== canvas.height) {
+        buffer.canvas.width = canvas.width;
+        buffer.canvas.height = canvas.height;
+      }
+      buffer.drawImage(canvas, 0, 0);
+    },
   };
 }

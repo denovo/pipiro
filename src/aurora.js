@@ -1,39 +1,34 @@
-import { backdrop } from './backdrops.js';
+import { canvasShow, worlds } from './backdrops.js';
+import { lightShow } from './light-show.js';
 
 const FADE_MS = 3000;
 const IDLE_MS = 45000;
 const MAX_PIXELS = 3_000_000;
 
 export function createAurora(arena) {
-  const canvas = document.createElement('canvas');
+  let canvas = document.createElement('canvas');
+  let show = lightShow(canvas);
+  // A canvas that acquired WebGL can't switch to 2D after a shader failure.
+  if (!show) {
+    canvas = document.createElement('canvas');
+    show = canvasShow(canvas);
+  }
+  if (!show) return { motion() {}, theme() {}, shuffle() {} };
   canvas.className = 'aurora';
   canvas.setAttribute('aria-hidden', 'true');
-  const context = canvas.getContext('2d', { alpha: false });
-  const buffer = document.createElement('canvas').getContext('2d', { alpha: false });
-  if (!context || !buffer) return { motion() {}, theme() {}, shuffle() {} };
   arena.prepend(canvas);
 
   let world = 'Sunset', tint, index = 0;
-  let current = backdrop(index, world, tint);
+  show.theme(worlds[world], false);
   let fadeStart = null;
   let elapsed = 0, lastFrame, frameId, idleTimer;
   let enabled = false, visible = true, idle = false, running = false;
 
   function paint() {
     const time = elapsed / 4200;
-    current(context, time);
-    if (fadeStart === null) return;
-    const p = Math.min(1, (elapsed - fadeStart) / FADE_MS);
-    if (p === 1) {
-      fadeStart = null;
-      return;
-    }
-    // Drift the outgoing frame without rendering two full scenes on every refresh.
-    const scale = Math.max(canvas.width / buffer.canvas.width, canvas.height / buffer.canvas.height) * (1 + .05 * p);
-    const w = buffer.canvas.width * scale, h = buffer.canvas.height * scale;
-    context.globalAlpha = 1 - p * p * (3 - 2 * p);
-    context.drawImage(buffer.canvas, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-    context.globalAlpha = 1;
+    const p = fadeStart === null ? 1 : Math.min(1, (elapsed - fadeStart) / FADE_MS);
+    if (p === 1) fadeStart = null;
+    show.draw(index, time, p);
   }
 
   function resize() {
@@ -52,20 +47,17 @@ export function createAurora(arena) {
     if (world === name && tint === accent) return;
     world = name;
     tint = accent;
-    current = backdrop(index, world, tint);
+    show.theme(tint || worlds[world], Boolean(tint));
     paint();
   }
 
   function shuffle() {
     if (!enabled) return;
-    if (buffer.canvas.width !== canvas.width || buffer.canvas.height !== canvas.height) {
-      buffer.canvas.width = canvas.width;
-      buffer.canvas.height = canvas.height;
-    }
-    // Snapshot the visible composite so rapid matches never jump to a fade endpoint.
-    buffer.drawImage(canvas, 0, 0);
+    // Redraw the current composite before copying: WebGL discards presented frames.
+    paint();
+    show.snapshot();
+    index++;
     fadeStart = elapsed;
-    current = backdrop(++index, world, tint);
   }
 
   function tick(now) {
@@ -107,6 +99,15 @@ export function createAurora(arena) {
   document.addEventListener('visibilitychange', resume);
   window.addEventListener('pageshow', resume);
   canvas.addEventListener('contextrestored', paint);
+  canvas.addEventListener('webglcontextlost', event => event.preventDefault());
+  canvas.addEventListener('webglcontextrestored', () => {
+    const restored = lightShow(canvas);
+    if (!restored) return;
+    show = restored;
+    show.theme(tint || worlds[world], Boolean(tint));
+    fadeStart = null;
+    paint();
+  });
   document.addEventListener('pointerdown', wake, { passive: true });
   document.addEventListener('keydown', wake);
   const observer = new MutationObserver(sync);
