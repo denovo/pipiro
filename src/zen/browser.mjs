@@ -26,6 +26,7 @@ async function exercise(engine, device, width, height) {
     const wait = value => page.getByText(value, { exact: true }).first().waitFor();
     const click = selector => page.locator(selector).click();
     const ready = () => page.waitForSelector('#flip:not(:disabled)');
+    const boardRect = () => page.locator('#board').boundingBox();
     const key = async name => {
       await page.keyboard.press(name);
       await ready();
@@ -38,7 +39,8 @@ async function exercise(engine, device, width, height) {
     async function layout() {
       const clipped = await page.evaluate(() => {
         const problems = [];
-        if (document.documentElement.scrollWidth > innerWidth) problems.push('page');
+        const root = document.documentElement;
+        if (root.scrollWidth > innerWidth || root.scrollHeight > innerHeight || scrollX || scrollY) problems.push('page');
         for (const item of document.querySelectorAll('button,select,#play-status,#zen-count,#board')) {
           const { left, right, top, bottom, width } = item.getBoundingClientRect();
           if (width && (left < -1 || right > innerWidth + 1 || top < -1 || bottom > innerHeight + 1)) {
@@ -69,8 +71,10 @@ async function exercise(engine, device, width, height) {
     await wait('Practice · 2/5');
     await page.reload();
     await wait('Practice · 2/5');
+    const practiceRect = await boardRect();
     await key('ArrowLeft');
     await wait('Try from the glowing square');
+    assert.deepEqual(await boardRect(), practiceRect, 'Practice actions must not move the board');
     await key('ArrowDown');
     await key('ArrowRight');
     await wait('Put Gold on top. Try from the glowing square');
@@ -86,6 +90,7 @@ async function exercise(engine, device, width, height) {
     await layout();
     await page.keyboard.press('f');
     await wait('Ready for Zen · Match 10 to change worlds');
+    assert.deepEqual(await boardRect(), practiceRect, 'Practice completion must not move the board');
     assert.equal(await page.evaluate(() => localStorage.getItem('pipiro-collection-v1')), null);
     await click('#play-zen');
     await wait('Sunset · 0/10 matches');
@@ -105,8 +110,10 @@ async function exercise(engine, device, width, height) {
     await page.selectOption('#zen-hints', 'scoring');
     await click('#settings .close-dialog');
     assert.equal(await page.locator('.zen-move').count(), 2);
+    const zenRect = await boardRect();
     await key('ArrowRight');
     assert.equal(await text('score'), '0100');
+    assert.deepEqual(await boardRect(), zenRect, 'Starting Flow must not resize the board');
     await layout();
     await capture('compact');
     await page.addStyleTag({ content: 'html { font-size: 200%; }' }).then(async style => {
@@ -122,6 +129,7 @@ async function exercise(engine, device, width, height) {
     await key('ArrowLeft');
     await key('ArrowUp');
     assert.equal(await text('score'), '0550');
+    assert.deepEqual(await boardRect(), zenRect, 'Combo feedback must not resize the board');
     assert.match(await text('play-status'), /\+450/);
     assert.equal(await text('zen-count'), 'Sunset · 1/10 matches');
     const snapshot = () => page.evaluate(() => [
