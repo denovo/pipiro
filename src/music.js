@@ -1,3 +1,5 @@
+import { grooves, arrangeGroove } from './grooves.js';
+
 // Each score uses eighth-note slots. The lead phrases span two bars, while
 // the bass and chord voicings move underneath them every bar.
 export const tracks = [
@@ -49,6 +51,7 @@ export const tracks = [
     ],
     bass: [0], keys: [1, 4], taps: [0, 2, 4],
   },
+  ...grooves,
 ];
 
 export function score(track) {
@@ -59,6 +62,10 @@ export function score(track) {
     events.push({ time: slot * step, pitch, instrument, gain, length });
   }
   for (let bar = 0; bar < 16; bar++) {
+    if (track.rhythm) {
+      arrangeGroove(track, bar, add);
+      continue;
+    }
     const offset = bar * meter;
     const [root, ...chord] = chords[bar % 8];
     const phrase = phrases[Math.floor(bar / 2) % 4];
@@ -87,6 +94,9 @@ export function instruments(context, output) {
   for (const [name, partials] of Object.entries({
     bass: [1, .32, .11], keys: [1, .19, .06], glass: [1, .07, 0, .14],
     wood: [1, .04, .23, .1], tick: [1, .3, .38],
+    nylon: [1, .46, .19, .045, .08], mallet: [1, .03, .02, .22, 0, .045],
+    clav: [1, .26, .36, .1, .14, .04], kick: [1, .12], drum: [1, .14, .23],
+    rim: [1, 0, .41, .02, .29, 0, .14],
   })) {
     waves[name] = context.createPeriodicWave(new Float32Array(partials.length + 1), new Float32Array([0, ...partials]));
   }
@@ -96,10 +106,32 @@ export function instruments(context, output) {
   const wet = context.createGain();
   wet.gain.value = .115;
   echo.connect(wet).connect(output);
+  // Reuse one short, high-passed noise burst for the shaker.
+  let shaker;
+  function shake() {
+    if (!shaker) {
+      shaker = context.createBuffer(1, Math.ceil(context.sampleRate * .1), context.sampleRate);
+      const samples = shaker.getChannelData(0);
+      let previous = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const noise = Math.random() - .5;
+        samples[i] = noise - previous;
+        previous = noise;
+      }
+    }
+    const source = context.createBufferSource();
+    source.buffer = shaker;
+    return source;
+  }
   return ({ instrument, pitch, gain, length }, at) => {
-    const source = context.createOscillator();
-    source.setPeriodicWave(waves[instrument]);
-    source.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
+    const source = instrument === 'shaker' ? shake() : context.createOscillator();
+    if (instrument !== 'shaker') {
+      source.setPeriodicWave(waves[instrument]);
+      const hz = 440 * 2 ** ((pitch - 69) / 12);
+      const bend = instrument === 'kick' ? 2.6 : instrument === 'drum' ? 1.24 : 1;
+      source.frequency.setValueAtTime(hz * bend, at);
+      if (bend !== 1) source.frequency.exponentialRampToValueAtTime(hz, at + .055);
+    }
     const envelope = context.createGain();
     const attack = instrument === 'keys' ? .032 : .005;
     envelope.gain.setValueAtTime(0, at);
@@ -107,7 +139,7 @@ export function instruments(context, output) {
     envelope.gain.exponentialRampToValueAtTime(gain * .18, at + length * .48);
     envelope.gain.exponentialRampToValueAtTime(.0001, at + length);
     source.connect(envelope).connect(output);
-    if (instrument !== 'bass') envelope.connect(echo);
+    if (!['bass', 'kick', 'shaker', 'rim', 'drum'].includes(instrument)) envelope.connect(echo);
     source.start(at);
     source.stop(at + length + .01);
   };
