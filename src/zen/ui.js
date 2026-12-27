@@ -162,7 +162,6 @@ export function setupZen({ inZen, busy, load, refresh, setStatus, ticks, drawing
     const done = lesson?.phase === 'done';
     layout.classList.toggle('zen', hud);
     layout.classList.toggle('teaching', teaching);
-    layout.classList.toggle('show-lab', hud && !teaching && player.level >= 2);
     layout.classList.toggle('compact-pad', zen && touch.matches && !el('zen-pad').checked);
     el('zen-pad-setting').hidden = !zen || !touch.matches;
     el('zen-hints-setting').hidden = !zen || !enabled('hints');
