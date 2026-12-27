@@ -4,7 +4,37 @@ const ACTIVE_MS = 1000 / 20;
 const REST_MS = 1000 / 6;
 const IDLE_MS = 45000;
 const STRIDE = 4;
-const MORPH_MS = 1600;
+const FADE_MS = 3000;
+const { sin, cos, sqrt, abs, atan2 } = Math;
+
+// Each field maps the same texture coordinates to a position on the world's colour ramp.
+function swirl(x, y, t) {
+  const u = x + .16 * sin(6 * y + t) + .09 * sin(6 * x - 3 * y - t);
+  const v = y + .16 * cos(5 * u + t * .68);
+  const dx = u - .38 * cos(t * .67), dy = v - .34 * sin(t * .83);
+  return 1.14 * sqrt(dx * dx + dy * dy) + .28 * sin(4 * v - t)
+    + .2 * cos(5 * u + 3 * v + t * .43) + .17 * t;
+}
+
+function kaleidoscope(x, y, t) {
+  const radius = sqrt(x * x + y * y);
+  const petals = cos(8 * atan2(y, x) + t);
+  return radius * (2.8 + .85 * petals) + .15 * sin(18 * radius - t) - .22 * t;
+}
+
+function mosaic(x, y, t) {
+  const u = (x + y) * 2.6, v = (x - y) * 2.6;
+  const a = abs(u - Math.round(u)), b = abs(v - Math.round(v));
+  return 1.45 * Math.max(a, b) + .2 * cos(Math.PI * u + t) * cos(Math.PI * v) + .14 * t;
+}
+
+function horizon(x, y, t) {
+  const ridge = y + .055 * sin(6 * x + t) + .025 * cos(11 * x - t);
+  // Broad sky bands above the ridge, tighter reflected stripes below it.
+  return (ridge < 0 ? -2 * ridge : 3 * Math.log1p(3 * ridge)) + .18 * t;
+}
+
+const patterns = [swirl, kaleidoscope, mosaic, horizon];
 const palettes = {
   Sunset: ['#281542', '#913a87', '#ff816d', '#ffc07d', '#8a356d', '#251441', '#443786', '#d7497d', '#281542'],
   Aurora: ['#26154f', '#48208d', '#df4eac', '#ff9988', '#9c387f', '#29145f', '#332885', '#4179e6', '#2cded3', '#106487', '#241354', '#26154f'],
@@ -49,7 +79,6 @@ export function createAurora(arena) {
   const pixels = new Uint32Array(image.data.buffer);
   const columns = width / STRIDE + 1;
   const waves = new Float32Array(columns * (height / STRIDE + 1));
-  const { sin, cos, sqrt } = Math;
   let elapsed = 0;
   let lastFrame;
   let frameId, timer, idleTimer;
@@ -57,49 +86,27 @@ export function createAurora(arena) {
   let visible = true;
   let idle = false;
   let running = false;
-  const pattern = { angle: 0, bend: 0, curl: 0, scale: 1.14 };
-  let morph;
+  let pattern = 0;
+  const previous = new Uint8ClampedArray(image.data.length);
+  let fadeStart = null;
 
   function shuffle() {
     if (!enabled) return;
-    const turn = (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .55);
-    // Retarget the visible shape, even if the previous match is still unfolding.
-    morph = {
-      start: elapsed,
-      from: { ...pattern },
-      to: {
-        angle: pattern.angle + turn,
-        bend: pattern.bend + Math.random() * 3 - 1.5,
-        curl: pattern.curl + Math.random() * 4 - 2,
-        scale: .92 + Math.random() * .48,
-      },
-    };
+    // Capture the actual composite, including any unfinished fade from a rapid match.
+    previous.set(image.data);
+    fadeStart = elapsed;
+    pattern = (pattern + 1) % patterns.length;
   }
 
   function paint(t) {
-    if (morph) {
-      const p = Math.min(1, (elapsed - morph.start) / MORPH_MS);
-      const ease = p * p * (3 - 2 * p);
-      for (const key in pattern) {
-        pattern[key] = morph.from[key] + (morph.to[key] - morph.from[key]) * ease;
-      }
-      if (p === 1) morph = null;
-    }
-    const c = cos(pattern.angle), s = sin(pattern.angle);
-    const cx = .38 * cos(t * .67);
-    const cy = .34 * sin(t * .83);
+    const field = patterns[pattern];
     let offset = 0;
     // Sample the smooth phase, not the colours, so fine highlights survive interpolation.
     for (let row = 0; row <= height; row += STRIDE) {
       const y = (row - height / 2) / height;
-      const bend = .16 * sin(6 * y + t + pattern.bend);
       for (let col = 0; col <= width; col += STRIDE) {
         const x = (col - width / 2) / height;
-        const u = x * c - y * s + bend + .09 * sin(6 * x - 3 * y - t);
-        const v = x * s + y * c + .16 * cos(5 * u + t * .68 + pattern.curl);
-        const dx = u - cx, dy = v - cy;
-        waves[offset++] = 512 * (pattern.scale * sqrt(dx * dx + dy * dy) + .28 * sin(4 * v - t)
-          + .2 * cos(5 * u + 3 * v + t * .43) + .17 * t);
+        waves[offset++] = 512 * field(x, y, t);
       }
     }
     offset = 0;
@@ -115,6 +122,15 @@ export function createAurora(arena) {
         }
         left = right;
       }
+    }
+    if (fadeStart !== null) {
+      const p = Math.min(1, (elapsed - fadeStart) / FADE_MS);
+      const mix = p * p * (3 - 2 * p);
+      const data = image.data;
+      for (let i = 0; i < data.length; i++) {
+        data[i] = previous[i] + (data[i] - previous[i]) * mix;
+      }
+      if (p === 1) fadeStart = null;
     }
     context.putImageData(image, 0, 0);
   }
