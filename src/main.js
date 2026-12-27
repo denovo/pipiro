@@ -440,7 +440,7 @@ function takeTurn(direction) {
       player = state.player;
       drawing.placeCube(player);
     }
-    if (next.event?.kind === 'match' && !zen.teaching) aurora.shuffle();
+    if (next.event?.kind === 'match') aurora.shuffle();
     if (!room && !zen.teaching) board = practice.board;
     if ((next.event || flipping) && document.documentElement.dataset.ambientMotion === 'on' && (!zen.available() || !motionPreference.matches)) {
       const tile = board[next.y * SIZE + next.x];
