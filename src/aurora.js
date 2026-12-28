@@ -21,11 +21,11 @@ export function createAurora(arena) {
   let world = 'Sunset', tint, index = 0;
   show.theme(worlds[world], false);
   let fadeStart = null;
-  let elapsed = 0, lastFrame, frameId, idleTimer;
+  let elapsed = 0, motionTime = 0, lastFrame, frameId, idleTimer;
   let enabled = false, visible = true, idle = false, running = false;
 
   function paint() {
-    const time = elapsed / 4200;
+    const time = motionTime / 4200;
     const p = fadeStart === null ? 1 : Math.min(1, (elapsed - fadeStart) / FADE_MS);
     if (p === 1) fadeStart = null;
     show.draw(index, time, p);
@@ -62,7 +62,9 @@ export function createAurora(arena) {
 
   function tick(now) {
     if (!running) return;
-    elapsed += Math.max(0, Math.min(now - lastFrame, 100)) * (idle ? .35 : 1);
+    const delta = Math.max(0, Math.min(now - lastFrame, 100));
+    elapsed += delta;
+    motionTime += delta * (idle ? .35 : 1);
     lastFrame = now;
     paint();
     frameId = requestAnimationFrame(tick);

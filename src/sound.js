@@ -6,7 +6,7 @@ const notes = { coral: 294, gold: 330, leaf: 370, aqua: 440, iris: 494, orchid: 
 const key = 'pipiro-sound';
 const musicKey = 'pipiro-music';
 
-export function setupSound(button, musicButton) {
+export function setupSound(button, musicButton, onTrackChange) {
   const Audio = window.AudioContext ?? window.webkitAudioContext;
   let context, output, playlist, trackName;
   let playing = false;
@@ -21,6 +21,7 @@ export function setupSound(button, musicButton) {
     const audible = playing && musicEnabled && !document.hidden && !document.querySelector('dialog[open]');
     if (audible && context && !playlist) {
       playlist = createPlaylist(context, name => {
+        if (trackName) onTrackChange();
         trackName = name;
         musicButton.title = `Mute music · ${name}`;
       });

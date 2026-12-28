@@ -180,12 +180,23 @@ export function createPlaylist(context, onTrack) {
   const play = instruments(context, bus);
   const pickTrack = shuffledTracks();
   let track, sheet, cursor, start, timer, position = 0;
+  let announcement;
+
+  // Notes are queued ahead of time. Keep the visual change on the audio clock.
+  function announce() {
+    if (context.currentTime < start) {
+      announcement = requestAnimationFrame(announce);
+      return;
+    }
+    announcement = null;
+    onTrack(track.name);
+  }
 
   function next() {
     track = pickTrack();
     sheet = score(track);
     cursor = 0;
-    onTrack(track.name);
+    announce();
   }
 
   // Schedule against the audio clock, independent of board rendering.
@@ -213,13 +224,16 @@ export function createPlaylist(context, onTrack) {
     // Music peaks well below the effects bus, even when a chord and bass coincide.
     bus.gain.setTargetAtTime(playing ? .055 : 0, now, playing ? .16 : .025);
     if (playing) {
-      if (!track) next();
       start = now + .05 - position;
+      if (!track) next();
+      else if (announcement != null) announce();
       schedule();
       timer = setInterval(schedule, 75);
     } else {
       clearInterval(timer);
       timer = null;
+      // Retain the pending announcement if paused during the lookahead window.
+      if (announcement != null) cancelAnimationFrame(announcement);
       position = now - start;
     }
   };

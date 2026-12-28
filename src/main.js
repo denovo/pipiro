@@ -22,12 +22,12 @@ import { setupHold } from './zen/hold.js';
 import { setupArena } from './arena/client.js';
 
 const byId = (id) => document.getElementById(id);
-const sound = setupSound(byId('sound-toggle'), byId('music-toggle'));
 const svg = byId('board');
 const drawing = createBoard(svg);
 byId('open-settings').addEventListener('click', () => byId('settings').showModal());
 const enterOnRoll = setupFullscreen();
 const aurora = createAurora(svg.closest('.arena'));
+const sound = setupSound(byId('sound-toggle'), byId('music-toggle'), aurora.shuffle);
 const collection = setupCollection(renderGame);
 const motionButton = byId('motion-toggle');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -440,7 +440,6 @@ function takeTurn(direction) {
       player = state.player;
       drawing.placeCube(player);
     }
-    if (next.event?.kind === 'match') aurora.shuffle();
     if (!room && !zen.teaching) board = practice.board;
     if ((next.event || flipping) && document.documentElement.dataset.ambientMotion === 'on' && (!zen.available() || !motionPreference.matches)) {
       const tile = board[next.y * SIZE + next.x];
