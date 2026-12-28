@@ -73,7 +73,7 @@ function drawWells(layer, wells, now, motion) {
 
 const dots = [-12, 0, 12].flatMap(x => [-12, 0, 12].map(y => `M${x},${y}h.1`)).join('');
 const waves = [-10, 0, 10].map(y => `M-16,${y}q8,-8 16,0t16,0`).join('');
-export function mount({ root, serverNow, settings, renderDice, announce }) {
+export function mount({ root, serverNow, settings, renderDice, announce, rival = 'Friend' }) {
   const { svg, tiles, wells } = board(root);
   const status = select(root).append('p').attr('class', 'paint-status');
   let previous;
@@ -87,8 +87,8 @@ export function mount({ root, serverNow, settings, renderDice, announce }) {
     const claims = events.filter(event => event.kind === 'claim');
     const stolen = claims.some(event => event.from !== null);
     const local = claims.some(event => event.seat === seat);
-    const summary = `You ${counts[seat]}, friend ${counts[1-seat]}. Row ${me.y+1}, column ${me.x+1}.`;
-    svg.attr('aria-label', `Paint. ${summary} Friend at row ${other.y+1}, column ${other.x+1}.`);
+    const summary = `You ${counts[seat]}, ${rival} ${counts[1-seat]}. Row ${me.y+1}, column ${me.x+1}.`;
+    svg.attr('aria-label', `Paint. ${summary} ${rival} at row ${other.y+1}, column ${other.x+1}.`);
     tiles.each(function ({ id, x, y }) {
       const owner = owners[id];
       const group = select(this);
@@ -123,8 +123,8 @@ export function mount({ root, serverNow, settings, renderDice, announce }) {
     const splash = events.find(event => event.kind === 'splash');
     const warning = state.wells.find(w => w.phase === 'warning');
     const active = state.wells.some(w => w.phase === 'active');
-    const label = splash ? (splash.seat === seat ? `Splash! +${claims.length}` : 'Friend splashed paint!')
-      : stolen ? (local ? 'Stolen! +1' : 'Friend stole a tile · −1')
+    const label = splash ? (splash.seat === seat ? `Splash! +${claims.length}` : `${rival} splashed paint!`)
+      : stolen ? (local ? 'Stolen! +1' : `${rival} stole a tile · −1`)
         : warning ? 'Paint wells opening soon'
           : active ? 'Roll onto a + to splash paint'
             : local ? 'Painted! +1' : 'Own the most squares when time runs out.';

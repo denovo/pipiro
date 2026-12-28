@@ -46,7 +46,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/>
           </svg>
-          <span id="lobby-button-label">Play a friend</span>
+          <span id="lobby-button-label">Multiplayer</span>
         </button>
       </div>
     </header>
@@ -271,7 +271,7 @@
         <p><strong>Blend.</strong> Land on a striped tile with the colour shown first in its recipe on the <b>bottom</b> to make a blend for 150 points.</p>
         <details><summary>Colour Lab recipes</summary><div id="help-recipes"></div></details>
         <p><strong>Combo.</strong> Collect a match, then make a blend within your next three rolls for 75 extra points.</p>
-        <p id="race-help"><strong>Race.</strong> You have 75 seconds on identical boards. The icy blue cube follows your friend’s moves. You can share a square and both score on it. High score wins; fewer rolls breaks a tie.</p>
+        <p id="race-help"><strong>Multiplayer.</strong> Play a friend or the computer. In Race, you have 75 seconds on identical boards. The icy blue cube follows your opponent’s moves. You can share a square and both score on it. High score wins; fewer rolls breaks a tie. In Paint, roll onto tiles to claim or steal them. Own the most after 60 seconds to win.</p>
       </div>
       <div class="dialog-actions help-actions">
         <button type="button" class="secondary-button" id="tour-restart">Replay tutorial</button>
@@ -281,7 +281,7 @@
 
     <dialog id="lobby" aria-labelledby="lobby-title">
       <div class="dialog-heading">
-        <div><p class="eyebrow">TWO PLAYERS</p><h2 id="lobby-title">Play a friend</h2></div>
+        <div><p class="eyebrow">TWO PLAYERS</p><h2 id="lobby-title">Multiplayer</h2></div>
         <button type="button" class="icon-button close-dialog" aria-label="Close lobby">×</button>
       </div>
       <section id="nearby-panel" hidden>
@@ -291,6 +291,24 @@
         <button type="button" class="text-button" id="stop-nearby">Stop looking</button>
       </section>
       <div id="lobby-entry">
+        <div id="opponent-choice" role="group" aria-label="Play against">
+          <button type="button" id="choose-friend" aria-pressed="true">Play a friend</button>
+          <button type="button" id="choose-computer" aria-pressed="false">Play against computer</button>
+        </div>
+        <form id="computer-options" hidden>
+          <fieldset>
+            <legend>Choose a game</legend>
+            <div id="computer-games">
+              <label><input type="radio" name="game" value="race" checked><strong>Race</strong>Most points in 75 seconds.</label>
+              <label><input type="radio" name="game" value="paint"><strong>Paint</strong>Most tiles in 60 seconds.</label>
+            </div>
+          </fieldset>
+          <fieldset id="computer-rivals">
+            <legend>Choose your opponent</legend>
+          </fieldset>
+          <button class="primary-button" type="submit" id="start-computer"></button>
+        </form>
+        <section id="friend-options">
         <p class="dialog-description">Create a room and choose a game, or join a friend.</p>
         <div id="pair-options">
           <button type="button" class="primary-button" id="find-nearby">Play nearby</button>
@@ -308,6 +326,15 @@
             <button type="submit" class="secondary-button">Join room</button>
           </div>
         </form>
+        </section>
+      </div>
+      <div id="computer-match" hidden>
+        <p class="dialog-description" id="computer-status"></p>
+        <div class="dialog-actions">
+          <button type="button" class="primary-button" id="computer-continue">Keep playing</button>
+          <button type="button" class="secondary-button" id="computer-change">Change opponent</button>
+          <button type="button" class="text-button" id="computer-exit">Back to solo</button>
+        </div>
       </div>
       <div id="lobby-room" hidden>
         <p class="dialog-description" id="room-description"></p>
@@ -321,7 +348,7 @@
           <img id="room-qr" alt="Room invitation QR code">
           <p>Scan with your phone camera and tap Join room.</p>
           <button type="button" class="secondary-button" id="play-tune">Play 8-bit jingle</button>
-          <p id="play-hint">On the other phone, tap Play a friend → Listen for a tune first. Hold the phones close.</p>
+          <p id="play-hint">On the other phone, tap Multiplayer → Play a friend → Listen for a tune first. Hold the phones close.</p>
           <label for="invite-link">Invite link</label>
           <div class="form-row">
             <input id="invite-link" type="url" readonly>

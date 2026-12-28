@@ -1,0 +1,75 @@
+#opponent-choice {
+  display: flex;
+  padding: 4px;
+  background: #171026;
+  border-radius: 13px;
+  margin: 16px 0;
+}
+#opponent-choice button {
+  flex: 1;
+  font-size: .86rem;
+  font-weight: 700;
+  min-height: 44px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+#opponent-choice [aria-pressed=true] { background: #493660; border-color: #ae8bd9; color: white; }
+#computer-options fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+#computer-options legend { padding: 0; margin-bottom: 7px; font-weight: 750; font-size: .92rem; }
+#computer-games { display: flex; gap: 8px; }
+#computer-options label {
+  display: block;
+  flex: 1;
+  cursor: pointer;
+  background: #201830;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: .8rem;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--muted);
+}
+#computer-options label:has(:checked) { border-color: var(--rival, #a3f9e4); background: #362c4a; }
+#computer-options label:focus-within { outline: 2px solid white; outline-offset: 2px; }
+#computer-options strong { display: block; font-size: 1rem; color: white; margin-bottom: 3px; }
+#computer-options small { margin-left: 4px; color: var(--rival); font-size: .74rem; }
+#computer-options input { float: right; margin: 3px 0; flex: none; width: 16px; min-height: 16px; accent-color: var(--rival, #a3f9e4); }
+#computer-options #computer-rivals label { display: flex; align-items: center; gap: 12px; }
+#computer-rivals label + label { margin-top: 6px; }
+#computer-rivals svg { flex: none; color: var(--rival); }
+#computer-rivals span { flex: 1; }
+#start-computer { width: 100%; white-space: normal; }
+@media (max-width: 380px), (max-height: 675px) {
+  #lobby { padding: 12px; }
+  #opponent-choice { margin: 8px 0; }
+  #computer-options label { padding: 6px 8px; }
+  #computer-options fieldset { margin-bottom: 9px; }
+  #computer-options #computer-rivals label { gap: 7px; }
+  #computer-rivals svg { width: 30px; }
+  #lobby:has(#lobby-entry:not([hidden]) #computer-options:not([hidden])) { max-height: 98dvh; }
+  #lobby .dialog-heading .eyebrow { display: none; }
+  #lobby-title { font-size: 1.4rem; }
+  #computer-options label { font-size: .75rem; }
+}
+@media (orientation: landscape) and (max-height: 610px) {
+  #lobby:has(#lobby-entry:not([hidden]) #computer-options:not([hidden])) { width: min(730px, 98vw); }
+  #lobby:has(#computer-options:not([hidden])) #opponent-choice {
+    position: absolute;
+    top: 8px;
+    right: 64px;
+    width: 58%;
+    margin: 0;
+  }
+  #computer-options {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    column-gap: 12px;
+    margin-top: 10px;
+  }
+  #computer-games { flex-direction: column; }
+  #computer-rivals { grid-area: 1 / 2 / 3 / 3; }
+  #start-computer { align-self: end; }
+}

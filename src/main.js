@@ -20,6 +20,8 @@ import { setupZen } from './zen/ui.js';
 import { describe, preview } from './zen/hints.js';
 import { setupHold } from './zen/hold.js';
 import { setupArena } from './arena/client.js';
+import { createComputerMatch } from './computer/match.js';
+import { setupComputerMenu } from './computer/menu.js';
 
 const byId = (id) => document.getElementById(id);
 const svg = byId('board');
@@ -86,6 +88,7 @@ let board = practice.board;
 let player = practice.player;
 let room = null;
 let socket = null;
+let computer = null;
 let pending = [];
 let moveId = 0;
 let receivedAt = 0;
@@ -100,7 +103,7 @@ let gesture;
 let priorFaces;
 const staticPreview = import.meta.env.MODE === 'pages';
 const zen = setupZen({
-  inZen: () => !room && practice.mode === 'Zen',
+  inZen: () => !room && !computer && practice.mode === 'Zen',
   busy: () => Boolean(landing),
   load: (state = practice) => resetCube(state.board, state.player),
   refresh: renderGame, setStatus, ticks, drawing, cancelGesture,
@@ -129,20 +132,46 @@ const arena = setupArena({
     sound: byId('sound-toggle').getAttribute('aria-pressed') === 'true',
     music: byId('music-toggle').getAttribute('aria-pressed') === 'true',
   }),
-  send(message) {
-    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-  },
+  send: sendMove,
   suspend() {
     clearTimeout(clockTimer);
     clearRollPresentation();
     gesture = null;
     pending = [];
     active = false;
-    byId('lobby-button-label').textContent = 'Leave room';
+    byId('lobby-button-label').textContent = computer ? 'Leave match' : 'Leave room';
   },
   leave() {
     abandonRoom();
     openLobby();
+  },
+});
+
+function sendMove(message) {
+  if (computer) computer.send(message);
+  else if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+function cancelPairing() {
+  cancelConnection();
+  pairing.cancel();
+  lobbyStatus('');
+}
+
+setupComputerMenu({
+  cancelPairing,
+  start(mode, rival) {
+    if (room || computer) return;
+    cancelPairing();
+    cancelGesture();
+    computer = createComputerMatch(mode, rival, {
+      onRoom, onLobby: arena.onLobby,
+      onState(state) {
+        arena.onState(state);
+        if (state.result && lobby.open) renderLobby();
+      },
+    });
+    computer.start();
   },
 });
 
@@ -320,7 +349,7 @@ function updateClock(force = false) {
   if (arena.active) return;
   byId('retry-puzzle').hidden = true;
   if (!room) {
-    byId('lobby-button-label').textContent = 'Play a friend';
+    byId('lobby-button-label').textContent = 'Multiplayer';
     const rush = practice.mode === 'Rush';
     const ms = practice.deadline ? Math.max(0, practice.deadline - Date.now()) : RUSH_MS;
     if (rush) {
@@ -363,8 +392,9 @@ function updateClock(force = false) {
   }
   if (force || stamp !== lastSecond || wasActive !== active) {
     lastSecond = stamp;
-    byId('lobby-button-label').textContent = 'Race room';
-    byId('mode-label').textContent = 'FRIEND RACE';
+    byId('rival-hud').querySelector('.stat-label').textContent = computer?.rival.name.toUpperCase() ?? 'FRIEND';
+    byId('lobby-button-label').textContent = computer ? 'Match menu' : 'Race room';
+    byId('mode-label').textContent = computer ? 'CPU RACE' : 'FRIEND RACE';
     byId('mode-value').textContent = seconds === null ? 'Race' : `${seconds}s left`;
     if (active) {
       overlay('', '', '');
@@ -378,15 +408,16 @@ function updateClock(force = false) {
         'Open room');
       setStatus(ready ? 'Both players are in the room.' : 'Waiting for a friend to join.');
     } else if (countdown !== null) {
-      overlay('GET READY', String(countdown), 'Both players start on the same board.');
+      overlay('GET READY', String(countdown), computer ? `You vs ${computer.rival.name} · ${computer.rival.difficulty}` : 'Both players start on the same board.');
       setStatus('Race starting.');
     } else if (room.phase === 'finished' && !landing) {
       const { result } = room;
+      const rival = computer?.rival.name;
       const title = result.left ? 'Friend left' : result.winner === null ? 'It’s a tie!' :
-        result.winner === room.seat ? 'You win!' : 'Friend wins!';
+        result.winner === room.seat ? 'You win!' : `${rival ?? 'Friend'} wins!`;
       const detail = result.left ? 'This race has ended. Return to solo or create a new room.' :
-        `${player.score} points for you · ${opponent()?.score ?? 0} for your friend.`;
-      overlay('RACE COMPLETE', title, detail, room.players.length === 2 ? 'Race room' : 'Back to solo');
+        `${player.score} points for you · ${opponent()?.score ?? 0} for ${rival ?? 'your friend'}.`;
+      overlay('RACE COMPLETE', title, detail, computer ? 'Rematch' : room.players.length === 2 ? 'Race room' : 'Back to solo');
       setStatus(`${title} ${detail}`);
     } else if (!landing) {
       overlay('TIME IS UP', 'Finish!', 'Adding up the final scores.');
@@ -414,10 +445,10 @@ function takeTurn(direction) {
   }
   let discovery;
   if (room) {
-    if (socket?.readyState !== WebSocket.OPEN) return;
+    if (!computer && socket?.readyState !== WebSocket.OPEN) return;
     const id = ++moveId;
     pending.push({ id, direction });
-    socket.send(JSON.stringify({ type: 'roll', id, direction, round: room.round }));
+    sendMove({ type: 'roll', id, direction, round: room.round });
   } else if (!zen.teaching) {
     if (practice.mode === 'Rush' && !practice.deadline) {
       practice.deadline = Date.now() + RUSH_MS;
@@ -601,9 +632,19 @@ function lobbyStatus(text, error = false) {
 }
 
 function renderLobby() {
-  byId('lobby-entry').hidden = Boolean(room);
-  byId('lobby-room').hidden = !room;
-  byId('lobby-title').textContent = arena.active ? 'Leave room?' : 'Play a friend';
+  byId('lobby-entry').hidden = Boolean(room || computer);
+  byId('lobby-room').hidden = !room || Boolean(computer);
+  byId('computer-match').hidden = !computer;
+  if (computer) {
+    const { name, difficulty } = computer.rival;
+    const done = computer.finished();
+    byId('lobby-title').textContent = `You vs ${name}`;
+    byId('computer-status').textContent = `${difficulty} · ${done ? 'Match complete.' : 'Time keeps running. Leaving ends this match.'}`;
+    byId('computer-continue').textContent = done ? 'Rematch' : 'Keep playing';
+    byId('computer-change').hidden = !done;
+    return;
+  }
+  byId('lobby-title').textContent = arena.active ? 'Leave room?' : room ? 'Play a friend' : 'Multiplayer';
   if (!room) return;
   if (arena.active) {
     byId('room-description').textContent = arena.finished ? 'Leave to play solo or create a new room.'
@@ -633,6 +674,8 @@ function openLobby() {
 
 function abandonRoom() {
   pairing.cancel();
+  computer?.close();
+  computer = null;
   arena.reset();
   const prior = socket;
   socket = null;
@@ -682,7 +725,7 @@ function onRoom(message) {
 }
 
 function connect(command, nearbyHost = false) {
-  if (staticPreview || socket || room) return;
+  if (staticPreview || socket || room || computer) return;
   if (!nearbyHost) pairing.cancel();
   codeInput.removeAttribute('aria-invalid');
   lobbyStatus('Connecting to the room…');
@@ -736,6 +779,18 @@ function connect(command, nearbyHost = false) {
 
 byId('open-help').addEventListener('click', () => help.showModal());
 byId('open-lobby').addEventListener('click', openLobby);
+byId('computer-continue').onclick = () => {
+  lobby.close();
+  if (computer.finished()) computer.start();
+};
+byId('computer-change').onclick = () => {
+  abandonRoom();
+  byId('choose-computer').focus();
+};
+byId('computer-exit').onclick = () => {
+  abandonRoom();
+  lobby.close();
+};
 function cancelConnection() {
   if (socket && !room) {
     socket.close();
@@ -790,6 +845,7 @@ byId('leave-race').addEventListener('click', () => {
 byId('overlay-action').addEventListener('click', () => {
   if (arena.active) return;
   if (!room) newPractice(practice.mode === 'Puzzle' ? (practice.puzzle + 1) % PUZZLES.length : 0);
+  else if (computer && computer.finished()) computer.start();
   else if (room.phase === 'finished' && room.players.length < 2) abandonRoom();
   else openLobby();
 });

@@ -33,7 +33,7 @@ export function setupPairing(connect, status) {
     search = null;
     host = false;
     panel.hidden = true;
-    entry.hidden = !byId('lobby-room').hidden;
+    entry.hidden = !byId('lobby-room').hidden || !byId('computer-match').hidden;
   }
 
   function cancel() {

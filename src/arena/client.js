@@ -45,6 +45,15 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
   }
 
   function renderLobby() {
+    if (lobby.computer) {
+      get('rematch').hidden = !state?.result;
+      if (state?.result) {
+        text(start, 'Rematch');
+        start.hidden = false;
+        get('rematch').replaceChildren(start);
+      }
+      return;
+    }
     const { seat, mode, ready: flags, availableModes, seats } = lobby;
     const selected = catalog[mode];
     const paired = seats.length === 2;
@@ -73,7 +82,7 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
     get('consent').hidden = !!state || mode === 'race' || !paired;
     get('rematch').hidden = !state?.result || !paired;
     const target = state ? get('rematch') : get('consent');
-    if (ready.parentNode !== target) target.append(message, ready, start);
+    if (ready.parentNode !== target || start.parentNode !== target) target.append(message, ready, start);
     const both = flags.every(Boolean);
     text(message, !enabled ? 'This game is unavailable. Start a new room to play Race.'
       : both ? (seat ? 'Ready · Waiting for host' : 'Both ready')
@@ -132,15 +141,16 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
 
   function scores() {
     const { seat, mode, result } = state;
+    const rival = lobby.computer ?? 'Friend';
     const counts = modes[mode].totals(state.state);
     const you = counts[seat], friend = counts[1 - seat];
     for (const [name, i] of [['you', seat], ['friend', 1 - seat]]) {
       const block = get(name);
       const identity = identities[i];
       block.style.setProperty('--seat', identity.paint);
-      const label = name === 'you' ? 'You' : 'Friend';
+      const label = name === 'you' ? 'You' : rival;
       if (!block.children.length) block.append(document.createElement('span'), document.createElement('strong'));
-      if (block.dataset.seat !== String(i)) {
+      if (block.dataset.seat !== String(i) || block.firstChild.textContent !== label) {
         block.dataset.seat = i;
         block.firstChild.replaceChildren(symbol(i), label);
       }
@@ -156,10 +166,10 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
     if (!result) return;
     const left = result.reason === 'left';
     const won = result.winner === seat;
-    const label = left ? 'Friend left' : result.winner === null ? 'Draw' : won ? 'You win' : 'Friend wins';
+    const label = left ? 'Friend left' : result.winner === null ? 'Draw' : won ? 'You win' : `${rival} wins`;
     const score = won ? `${you}–${friend}` : `${friend}–${you}`;
     text(get('outcome'), left ? label : `${label} · ${score}`);
-    text(get('totals'), left ? 'Round cancelled' : `You ${you} · Friend ${friend}`);
+    text(get('totals'), left ? 'Round cancelled' : `You ${you} · ${rival} ${friend}`);
     if (!document.querySelector('dialog[open]')) get('outcome').focus({ preventScroll: true });
     announce(get('outcome').textContent, true);
   }
@@ -195,7 +205,7 @@ export function setupArena({ send, suspend, leave, settings, sound, enterOnRoll 
       dice = createDice(root, settings);
       const { mount, rules, description } = catalog[next.mode];
       text(get('help'), `${rules} ${description} Swipe, tap a neighbouring tile or use the arrows. Time keeps running.`);
-      view = mount({ root, send: input.act, serverNow, settings, renderDice: dice.renderDice, announce });
+      view = mount({ root, send: input.act, serverNow, settings, renderDice: dice.renderDice, announce, rival: lobby.computer });
     }
     received = performance.now();
     syncing = null;

@@ -31,7 +31,7 @@
 #arena-consent { width: 100%; justify-content: space-between; }
 .arena-note { display: none; }
 .arena-open .arena-note { display: block; margin-top: 10px; }
-.arena-open :is(.intro, .game-layout, .footer, #tour-restart, .help-steps > :not(#arena-help)) { display: none; }
+.arena-open :is(.intro, .game-layout, .footer, #tour-restart, #zen-pad-setting, #zen-hints-setting, .help-steps > :not(#arena-help)) { display: none; }
 .arena-open body {
   height: 100dvh;
   display: grid;
